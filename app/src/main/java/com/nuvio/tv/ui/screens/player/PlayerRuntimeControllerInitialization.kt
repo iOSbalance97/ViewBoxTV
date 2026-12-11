@@ -281,28 +281,12 @@ internal fun PlayerRuntimeController.initializePlayer(
             // ViewBox: el anime con reescalado o líneas nítidas se ve con MPV y los shaders Anime4K.
             val esAnime = contentId?.let { com.nuvio.tv.core.castellano.Castellano.animePorId[it] }
                 ?: com.nuvio.tv.core.castellano.AnimeShaders.esAnime(metaGenres, contentLanguage, metaCountry, contentId, contentType)
-            com.nuvio.tv.core.castellano.Castellano.activo =
-                playerSettings.streamAutoPlayMode == com.nuvio.tv.data.local.StreamAutoPlayMode.CASTELLANO
+            com.nuvio.tv.core.castellano.Castellano.configurar(playerSettings)
             com.nuvio.tv.core.castellano.Castellano.preparar(currentSeason, currentEpisode, null, esAnime)
-            // Encendido si el usuario lo activó con el botón en esta sesión o si el ajuste dice «al empezar».
-            val animeEncendido = animeUpscaleUserChoice
-                ?: (playerSettings.animeUpscaleEnabled || playerSettings.animeLineSharpenEnabled)
-            animeShaderPaths = if (
-                esAnime && animeEncendido && !clearKeysNeedExoPlayer &&
-                com.nuvio.tv.core.castellano.AnimeShaders.gpuCompatible(context)
-            ) {
-                com.nuvio.tv.core.castellano.AnimeShaders.mpvShaderPaths(
-                    context,
-                    upscaleEnabled = true,
-                    lineSharpenEnabled = playerSettings.animeLineSharpenEnabled
-                )
-            } else emptyList()
-            if (animeShaderPaths.isNotEmpty() && overrideInternalPlayerEngine == null) {
+            // El escalador y el suavizado de anime solo con MPV, y solo si están activados (por defecto, no).
+            if (prepararAnimeAlEmpezar(playerSettings, esAnime) && overrideInternalPlayerEngine == null) {
                 effectiveInternalPlayerEngine = InternalPlayerEngine.MVP_PLAYER
             }
-            animeLineSharpenSetting = playerSettings.animeLineSharpenEnabled
-            _uiState.update { it.copy(esAnime = esAnime, animeUpscaleActive = animeShaderPaths.isNotEmpty()) }
-            mpvView?.applyAnimeShaders(animeShaderPaths)
             runtimeInternalPlayerEngineOverride = overrideInternalPlayerEngine
             if (overrideInternalPlayerEngine == null && playerSettings.internalPlayerEngine == InternalPlayerEngine.AUTO) {
                 resolvedAutoPlayerEngine = effectiveInternalPlayerEngine
@@ -2130,29 +2114,10 @@ internal suspend fun PlayerRuntimeController.resolveAutoInternalPlayerEngine(): 
         currentStreamDescription?.let { appendLine(it) }
         append(title)
     }
-    val isHdrOrDv = Regex("""(?i)\b(hdr|hdr10\+?|dv|dolby\s*vision)\b""").containsMatchIn(streamMetadataText)
-
-    return if (isHdrOrDv) {
-        InternalPlayerEngine.EXOPLAYER
-    } else {
-        val hasAnimeId = currentVideoId?.startsWith("kitsu:") == true ||
-                currentVideoId?.startsWith("mal:") == true ||
-                currentVideoId?.startsWith("anilist:") == true
-
-        if (hasAnimeId) return InternalPlayerEngine.MVP_PLAYER
-
-        metaFetchJob?.let { job ->
-            withTimeoutOrNull(3000L) { job.join() }
-        }
-
-        val hasAnimeGenre = metaGenres.any { it.equals("anime", ignoreCase = true) }
-        val isAnimationFromJapan = (metaGenres.any { it.equals("animation", ignoreCase = true) } &&
-                metaCountry?.contains("Japan", ignoreCase = true) == true)
-
-        val isAnime = hasAnimeGenre || isAnimationFromJapan
-
-        if (isAnime) InternalPlayerEngine.MVP_PLAYER else InternalPlayerEngine.EXOPLAYER
-    }
+    // ViewBox: los archivos muy pesados (remux, 40 GB o más) arrancan con MPV. En la Xiaomi, un 4K IMAX de 80 GB
+    // se quedaba en los primeros segundos con ExoPlayer y con MPV se ve. Lo demás, anime incluido, con ExoPlayer:
+    // el anime pasa a MPV solo con el escalador o el suavizado (la varita).
+    return if (esArchivoPesado(streamMetadataText)) InternalPlayerEngine.MVP_PLAYER else InternalPlayerEngine.EXOPLAYER
 }
 
 internal fun resolvePreferredAudioLanguages(
@@ -3101,4 +3066,13 @@ private fun PlayerView.videoBoundsFraction(aspectRatio: Float): RectF? {
         left + frameWidth / viewWidth,
         top + frameHeight / viewHeight,
     )
+}
+
+private val REMUX = Regex("""(?i)\bremux\b""")
+private val TAMANO_GB = Regex("""(?i)(\d{1,4}(?:[.,]\d{1,2})?)\s*(?:gb|gib)\b""")
+
+/** Remux o 40 GB o más, por lo que dice el enlace (nombre, título o descripción). */
+internal fun esArchivoPesado(texto: String): Boolean {
+    if (REMUX.containsMatchIn(texto)) return true
+    return TAMANO_GB.findAll(texto).any { (it.groupValues[1].replace(',', '.').toDoubleOrNull() ?: 0.0) >= 40.0 }
 }

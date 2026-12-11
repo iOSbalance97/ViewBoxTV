@@ -228,7 +228,8 @@ data class PlayerUiState(
     val playerEngineSwitchInfoText: String = "",
     // ViewBox: botón de reescalado de anime en el reproductor
     val esAnime: Boolean = false,
-    val animeUpscaleActive: Boolean = false,
+    val animePreset: Int = 0,
+    val animeMotionSmoothing: Boolean = false,
     // Frame rate matching
     val detectedFrameRateRaw: Float = 0f,
     val detectedFrameRateSource: FrameRateSource? = null,
@@ -453,8 +454,9 @@ sealed class PlayerEvent {
     data object OnResetSubtitleDefaults : PlayerEvent()
     data object OnToggleAspectRatio : PlayerEvent()
     data object OnSwitchInternalPlayerEngine : PlayerEvent()
-    /** ViewBox: enciende o apaga el reescalado Anime4K (cambia a MPV si hace falta). */
-    data object OnToggleAnimeUpscale : PlayerEvent()
+    /** ViewBox: escalador de anime (0-3) y suavizado de movimiento, desde la varita. */
+    data class OnSetAnimePreset(val preset: Int) : PlayerEvent()
+    data object OnToggleAnimeMotion : PlayerEvent()
     data object OnSwitchToMpvPlayer : PlayerEvent()
     data object OnPlayWithoutAudio : PlayerEvent()
     data object OnShowStreamInfo : PlayerEvent()

@@ -2902,6 +2902,7 @@ private fun PlayerControlsOverlay(
     val customAspectPainter = rememberRawSvgPainter(R.raw.ic_player_aspect_ratio)
     val customEpisodesPainter = rememberRawSvgPainter(R.raw.ic_player_episodes)
     var showEngineSwitchConfirm by remember { mutableStateOf(false) }
+    var showAnimeMenu by remember { mutableStateOf(false) }
     val playbackTimeline by viewModel.playbackTimeline.collectAsState()
     val isLivePlayback = playbackTimeline.isLive
     val progressUpTarget = if (isLivePlayback) {
@@ -3233,15 +3234,19 @@ private fun PlayerControlsOverlay(
                                 onFocused = onResetHideTimer
                             )
                             if (uiState.esAnime) {
-                                // ViewBox: la varita enciende o apaga el reescalado de anime (Anime4K).
+                                // ViewBox: la varita abre el escalador de anime y el suavizado, como en el iPhone.
                                 ControlButton(
                                     icon = Icons.Default.AutoFixHigh,
-                                    contentDescription = stringResource(R.string.viewbox_anime_button),
-                                    onClick = { viewModel.onEvent(PlayerEvent.OnToggleAnimeUpscale) },
+                                    contentDescription = stringResource(R.string.viewbox_anime_menu_title),
+                                    onClick = { showAnimeMenu = true },
                                     upFocusRequester = progressUpTarget,
                                     onDownKey = onHideControls,
                                     onFocused = onResetHideTimer,
-                                    contentColor = if (uiState.animeUpscaleActive) Color(0xFFB8CCFF) else Color.White
+                                    contentColor = if (uiState.animePreset > 0 || uiState.animeMotionSmoothing) {
+                                        NuvioTheme.colors.Secondary
+                                    } else {
+                                        Color.White
+                                    }
                                 )
                             }
                             onOpenInExternalPlayer?.let { openInExternalPlayer ->
@@ -3299,6 +3304,17 @@ private fun PlayerControlsOverlay(
             }
             }
         }
+    }
+
+    if (showAnimeMenu) {
+        AnimeEnhancementDialog(
+            preset = uiState.animePreset,
+            motion = uiState.animeMotionSmoothing,
+            onPreset = { viewModel.onEvent(PlayerEvent.OnSetAnimePreset(it)) },
+            onToggleMotion = { viewModel.onEvent(PlayerEvent.OnToggleAnimeMotion) },
+            onDismiss = { showAnimeMenu = false },
+            brightness = uiState.playerControlsBrightness
+        )
     }
 
     if (showEngineSwitchConfirm) {

@@ -1721,6 +1721,7 @@ internal fun PlayerRuntimeController.tryAutoSelectPreferredSubtitleFromAvailable
         Log.d(PlayerRuntimeController.TAG, "AUTO_SUB stop: server is burning in a subtitle")
         return
     }
+    if (com.nuvio.tv.core.castellano.Castellano.activo && aplicarSubtitulosCastellano()) return
     val state = _uiState.value
     val preferredTargets = subtitleLanguageTargets()
     val primaryTarget = preferredTargets.firstOrNull()
@@ -2060,4 +2061,50 @@ internal fun PlayerRuntimeController.applySubtitlePreferences(preferred: String,
 
         player.trackSelectionParameters = builder.build()
     }
+}
+
+/**
+ * ViewBox: con el audio en castellano no se ponen subtítulos (solo los forzados en castellano, si el vídeo los trae);
+ * con otro audio (versión original, anime en japonés), los completos en castellano del vídeo. Si el vídeo no trae
+ * castellano, sigue la lógica normal (subtítulos de los addons en el idioma preferido). Devuelve si ya decidió.
+ */
+private fun PlayerRuntimeController.aplicarSubtitulosCastellano(): Boolean {
+    val castellano = com.nuvio.tv.core.castellano.Castellano
+    val state = _uiState.value
+    val audio = selectedAudioTrackForSubtitleMatching(state) ?: return true
+    if (!hasScannedTextTracksOnce) return true
+    if (castellano.audioEsCastellano(audio.language, audio.name)) {
+        if (autoSubtitleSelected) return true
+        autoSubtitleSelected = true
+        val forzados = state.subtitleTracks.indexOfFirst {
+            it.isForced && castellano.subtituloEsCastellano(it.language, it.name)
+        }
+        if (forzados >= 0) {
+            Log.d(PlayerRuntimeController.TAG, "ViewBox: audio en castellano, forzados en castellano index=$forzados")
+            if (state.selectedSubtitleTrackIndex != forzados) {
+                selectSubtitleTrack(forzados)
+                _uiState.update { it.copy(selectedSubtitleTrackIndex = forzados, selectedAddonSubtitle = null) }
+            }
+        } else {
+            Log.d(PlayerRuntimeController.TAG, "ViewBox: audio en castellano, sin subtítulos")
+            if (state.selectedSubtitleTrackIndex >= 0 || state.selectedAddonSubtitle != null) {
+                disableSubtitles()
+            } else if (isUsingMpvEngine()) {
+                mpvView?.disableSubtitles()
+            }
+        }
+        return true
+    }
+    if (autoSubtitleSelected) return false
+    val completos = state.subtitleTracks.indexOfFirst {
+        !it.isForced && castellano.subtituloEsCastellano(it.language, it.name)
+    }
+    if (completos < 0) return false
+    autoSubtitleSelected = true
+    Log.d(PlayerRuntimeController.TAG, "ViewBox: audio sin castellano, subtítulos en castellano index=$completos")
+    if (state.selectedSubtitleTrackIndex != completos) {
+        selectSubtitleTrack(completos)
+        _uiState.update { it.copy(selectedSubtitleTrackIndex = completos, selectedAddonSubtitle = null) }
+    }
+    return true
 }

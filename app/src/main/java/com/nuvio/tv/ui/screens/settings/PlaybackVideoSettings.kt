@@ -146,20 +146,34 @@ internal fun PlaybackVideoSection(
         )
     }
 
-    // ViewBox: el anime se ve con MPV y Anime4K cuando alguna de estas opciones está activa.
+    // ViewBox: el anime, como en ViewBox para iPhone. El escalador y el suavizado usan MPV.
     SettingsSectionLabel(text = stringResource(R.string.viewbox_anime_label))
     SettingsToggleRow(
-        title = stringResource(R.string.viewbox_anime_upscale_title),
-        subtitle = stringResource(R.string.viewbox_anime_upscale_subtitle),
-        checked = settings.animeUpscaleEnabled,
-        onToggle = { onUpdate { setAnimeUpscaleEnabled(!settings.animeUpscaleEnabled) } },
+        title = stringResource(R.string.viewbox_anime_castellano_title),
+        subtitle = stringResource(R.string.viewbox_anime_castellano_subtitle),
+        checked = settings.animeEnCastellano,
+        onToggle = { onUpdate { setAnimeEnCastellano(!settings.animeEnCastellano) } },
+        enabled = enabled
+    )
+    SettingsActionRow(
+        title = stringResource(R.string.viewbox_anime_preset_title),
+        subtitle = stringResource(R.string.viewbox_anime_preset_subtitle),
+        value = viewBoxAnimePresetLabel(settings.animePreset),
+        enabled = enabled,
+        onClick = { onUpdate { setAnimePreset((settings.animePreset + 1) % 4) } }
+    )
+    SettingsToggleRow(
+        title = stringResource(R.string.viewbox_anime_motion_title),
+        subtitle = stringResource(R.string.viewbox_anime_motion_subtitle),
+        checked = settings.animeMotionSmoothing,
+        onToggle = { onUpdate { setAnimeMotionSmoothing(!settings.animeMotionSmoothing) } },
         enabled = enabled
     )
     SettingsToggleRow(
-        title = stringResource(R.string.viewbox_anime_sharpen_title),
-        subtitle = stringResource(R.string.viewbox_anime_sharpen_subtitle),
-        checked = settings.animeLineSharpenEnabled,
-        onToggle = { onUpdate { setAnimeLineSharpenEnabled(!settings.animeLineSharpenEnabled) } },
+        title = stringResource(R.string.viewbox_anime_scope_title),
+        subtitle = stringResource(R.string.viewbox_anime_scope_subtitle),
+        checked = settings.animeScopeAllMedia,
+        onToggle = { onUpdate { setAnimeScopeAllMedia(!settings.animeScopeAllMedia) } },
         enabled = enabled
     )
 
@@ -471,4 +485,12 @@ private fun MpvHardwareDecodeModeDialog(
         width = 460.dp,
         maxHeight = 360.dp
     )
+}
+
+@Composable
+internal fun viewBoxAnimePresetLabel(preset: Int): String = when (preset) {
+    1 -> stringResource(R.string.viewbox_anime_preset_fast)
+    2 -> stringResource(R.string.viewbox_anime_preset_soft)
+    3 -> stringResource(R.string.viewbox_anime_preset_sharp)
+    else -> stringResource(R.string.viewbox_anime_preset_off)
 }

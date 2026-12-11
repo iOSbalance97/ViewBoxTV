@@ -2403,7 +2403,8 @@ fun PlayerRuntimeController.onEvent(
                 _uiState.update { it.copy(showAspectRatioIndicator = false) }
             }
         }
-        PlayerEvent.OnToggleAnimeUpscale -> toggleAnimeUpscale()
+        is PlayerEvent.OnSetAnimePreset -> cambiarPresetAnime(event.preset)
+        PlayerEvent.OnToggleAnimeMotion -> cambiarSuavizadoAnime()
         PlayerEvent.OnSwitchInternalPlayerEngine -> {
             logSwitchTrace(
                 stage = "event-switch-engine",

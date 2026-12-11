@@ -24,7 +24,10 @@ import com.nuvio.tv.domain.model.StreamBadge
 object Castellano {
 
     /** Lo que se está buscando: temporada, episodio, año y si es anime. Lo fija la pantalla de fuentes. */
-    data class Contexto(val temporada: Int? = null, val episodio: Int? = null, val anio: Int? = null, val anime: Boolean = false)
+    data class Contexto(val temporada: Int? = null, val episodio: Int? = null, val anio: Int? = null, val esAnime: Boolean = false) {
+        /** Anime que se ve en japonés: sin la opción «Anime en castellano». */
+        val anime: Boolean get() = esAnime && !Castellano.animeEnCastellano
+    }
 
     @Volatile
     var contexto: Contexto = Contexto()
@@ -38,15 +41,21 @@ object Castellano {
     @Volatile
     var urlAudioElegido: String? = null
 
-    /** El anime va en japonés con subtítulos, salvo que se pida en castellano. */
+    /** «Anime en castellano»: si hay castellano, ese con la máxima calidad; si no, japonés con subtítulos. */
     @Volatile
-    var animeEnCastellano: Boolean = false
+    var animeEnCastellano: Boolean = true
+
+    /** Lo que dicen los ajustes del reproductor. */
+    fun configurar(settings: com.nuvio.tv.data.local.PlayerSettings) {
+        activo = settings.streamAutoPlayMode == com.nuvio.tv.data.local.StreamAutoPlayMode.CASTELLANO
+        animeEnCastellano = settings.animeEnCastellano
+    }
 
     private val ANIO = Regex("""(19|20)\d{2}""")
 
     fun preparar(season: Int?, episode: Int?, year: String?, anime: Boolean) {
         val anio = year?.let { ANIO.find(it)?.value?.toIntOrNull() }
-        contexto = Contexto(season, episode, if (season == null) anio else null, anime && !animeEnCastellano)
+        contexto = Contexto(season, episode, if (season == null) anio else null, anime)
     }
 
     /** Si cada título (por id de contenido) es anime, para que el reproductor active Anime4K desde el principio. */
@@ -57,16 +66,17 @@ object Castellano {
         contexto = contexto.copy(temporada = season, episodio = episode, anio = if (season == null) contexto.anio else null)
     }
 
-    private fun peticion() = Peticion(
+    private fun peticion(anime: Boolean = contexto.anime) = Peticion(
         titulos = TitulosTmdb(),
         anio = contexto.anio,
         temporada = contexto.temporada,
         episodio = contexto.episodio,
-        anime = contexto.anime,
+        anime = anime,
     )
 
     private val preferencias = Preferencias()
     private val JAPONES_O_DUAL = setOf(AudioAnime.JAPONES, AudioAnime.DUAL)
+    private val CASTELLANO_SET = setOf(Idioma.CASTELLANO_SEGURO, Idioma.CASTELLANO_PROBABLE)
 
     private fun texto(s: Stream): String = listOfNotNull(
         s.name, s.title, s.description, s.behaviorHints?.filename, s.addonName,
@@ -96,10 +106,19 @@ object Castellano {
      */
     fun elegibles(streams: List<Stream>, grupo: String? = null): List<Stream> {
         if (streams.isEmpty()) return emptyList()
+        // Anime en castellano: primero como cualquier título (castellano y máxima calidad); si no hay, en japonés.
+        if (contexto.esAnime && animeEnCastellano) {
+            elegiblesCon(streams, grupo, anime = false).takeIf { it.isNotEmpty() }?.let { return it }
+            return elegiblesCon(streams, grupo, anime = true)
+        }
+        return elegiblesCon(streams, grupo, anime = contexto.anime)
+    }
+
+    private fun elegiblesCon(streams: List<Stream>, grupo: String?, anime: Boolean): List<Stream> {
         val porCandidato = LinkedHashMap<Candidato, Stream>()
         streams.forEach { s -> runCatching { candidato(s) }.getOrNull()?.let { porCandidato.putIfAbsent(it, s) } }
         val eleccion = runCatching {
-            SelectorBalooTV.elegir(porCandidato.keys.toList(), peticion(), preferencias, grupo)
+            SelectorBalooTV.elegir(porCandidato.keys.toList(), peticion(anime), preferencias, grupo)
         }.getOrNull()
         if (eleccion !is Eleccion.Elegido) return emptyList()
         val buenos = eleccion.lista.filter {
@@ -123,7 +142,11 @@ object Castellano {
 
     private fun rango(i: Idioma): Int = when (i) {
         Idioma.CASTELLANO_SEGURO, Idioma.CASTELLANO_PROBABLE -> 0
-        Idioma.JAPONES -> if (contexto.anime) 0 else 3
+        Idioma.JAPONES -> when {
+            contexto.anime -> 0
+            contexto.esAnime -> 1
+            else -> 3
+        }
         Idioma.DUDOSO -> 1
         Idioma.SIN_ESPANOL -> 2
         Idioma.LATINO -> 4
@@ -146,6 +169,8 @@ object Castellano {
                 val idioma = when {
                     p == null -> Idioma.SIN_ESPANOL
                     contexto.anime && ClasificadorAnime.audio(p.candidato) in JAPONES_O_DUAL -> Idioma.JAPONES
+                    contexto.esAnime && p.idioma !in CASTELLANO_SET &&
+                        ClasificadorAnime.audio(p.candidato) in JAPONES_O_DUAL -> Idioma.JAPONES
                     else -> p.idioma
                 }
                 Triple(s, idioma, p?.puntos ?: 0)
@@ -160,10 +185,28 @@ object Castellano {
         }
     }
 
-    /** La pista de audio que toca: castellano de España (o japonés en anime). [pistas]: (índice, nombre, idioma). */
+    /**
+     * La pista de audio que toca: castellano de España; en anime, castellano con «Anime en castellano» y si no hay,
+     * japonés. [pistas]: (índice, nombre, idioma).
+     */
     fun indicePistaAudio(pistas: List<Triple<Int, String, String?>>): Int? {
         if (!activo || pistas.size < 2) return null
         val lista = pistas.map { (i, nombre, idioma) -> Pista(grupo = 0, indice = i, idioma = idioma, nombre = nombre) }
-        return runCatching { EleccionPistas.alEmpezar(lista, null, contexto.anime).pista?.indice }.getOrNull()
+        return runCatching {
+            if (contexto.esAnime && animeEnCastellano) {
+                EleccionPistas.alEmpezar(lista, null, anime = false).pista?.indice
+                    ?: EleccionPistas.alEmpezar(lista, null, anime = true).pista?.indice
+            } else {
+                EleccionPistas.alEmpezar(lista, null, contexto.anime).pista?.indice
+            }
+        }.getOrNull()
     }
+
+    /** Si la pista de audio que suena es castellano de España (decide los subtítulos). */
+    fun audioEsCastellano(idioma: String?, nombre: String?): Boolean =
+        runCatching { app.balootv.cerebro.fuentes.AudioCastellano.esCastellano(idioma, nombre, null) }.getOrDefault(false)
+
+    /** Si una pista de subtítulos es castellano de España (no latino). */
+    fun subtituloEsCastellano(idioma: String?, nombre: String?): Boolean =
+        app.balootv.cerebro.reproduccion.SubtitulosCastellano.esCastellano(idioma, nombre)
 }

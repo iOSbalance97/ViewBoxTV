@@ -67,6 +67,23 @@ class NuvioMpvSurfaceView @JvmOverloads constructor(
         else -> hardwareDecodeMode.toMpvHwdecValue()
     }
 
+    /** ViewBox: suavizado de movimiento, como en el iPhone (interpolación con remuestreo a la pantalla). */
+    @Volatile
+    private var motionSmoothing = false
+
+    fun applyMotionSmoothing(enabled: Boolean) {
+        if (enabled == motionSmoothing) return
+        motionSmoothing = enabled
+        if (!initialized) return
+        runCatching {
+            mpv.setPropertyString("video-sync", if (enabled) "display-resample" else "audio")
+            mpv.setPropertyString("tscale", "oversample")
+            mpv.setPropertyString("interpolation", if (enabled) "yes" else "no")
+        }.onFailure {
+            Log.w(TAG, "No se pudo cambiar el suavizado de movimiento: ${it.message}")
+        }
+    }
+
     fun applyAnimeShaders(paths: List<String>) {
         if (paths == animeShaderPaths) return
         animeShaderPaths = paths
@@ -963,6 +980,11 @@ class NuvioMpvSurfaceView @JvmOverloads constructor(
         mpv.setOptionString("hwdec", hwdecEfectivo())
         if (animeShaderPaths.isNotEmpty()) {
             mpv.setOptionString("glsl-shaders", animeShaderPaths.joinToString(":"))
+        }
+        if (motionSmoothing) {
+            mpv.setOptionString("interpolation", "yes")
+            mpv.setOptionString("video-sync", "display-resample")
+            mpv.setOptionString("tscale", "oversample")
         }
         appliedHi10pGnextSoftwareFallback = hi10pGnextSoftwareFallbackActive
         mpv.setOptionString("hwdec-codecs", "h264,hevc,mpeg4,mpeg2video,vp8,vp9,av1")

@@ -438,8 +438,7 @@ class StreamScreenViewModel @Inject constructor(
             streamLoadCompleted = false
             val playerSettings = playerSettingsDataStore.playerSettings.first()
             // ViewBox: el motor de castellano sabe qué se busca (temporada, episodio, año, anime).
-            com.nuvio.tv.core.castellano.Castellano.activo =
-                playerSettings.streamAutoPlayMode == StreamAutoPlayMode.CASTELLANO
+            com.nuvio.tv.core.castellano.Castellano.configurar(playerSettings)
             val esAnime = com.nuvio.tv.core.castellano.AnimeShaders.esAnime(
                 genres = (_uiState.value.genres ?: genres).orEmpty().split(',', '/', '|').map { it.trim() },
                 language = contentLanguage,
@@ -660,7 +659,9 @@ class StreamScreenViewModel @Inject constructor(
                 // Early binge group match: if we have a persisted binge group, try to
                 // match it immediately on every emission without waiting for all addons.
                 // When a persisted filename is available, prefer binge group + filename first.
-                val earlyBingeGroupMatch = if (!autoPlayHandledForSession && !resolvedAutoPlayTarget && persistedBingeGroup != null) {
+                // ViewBox: con Castellano no se reutiliza el archivo del episodio anterior antes de ver todas las fuentes.
+                val earlyBingeGroupMatch = if (!autoPlayHandledForSession && !resolvedAutoPlayTarget && persistedBingeGroup != null &&
+                    playerSettings.streamAutoPlayMode != StreamAutoPlayMode.CASTELLANO) {
                     val nextFilename = if (persistedFilename != null) {
                         val extracted = com.nuvio.tv.core.player.FilenameEpisodeMatcher.extractSeasonEpisode(persistedFilename)
                         if (extracted != null) {
@@ -825,7 +826,14 @@ class StreamScreenViewModel @Inject constructor(
             var autoSelectTriggered = false
             var timeoutElapsed = false
             var debridPreparationLaunched = false
-            val isUnlimitedTimeout = playerSettings.streamAutoPlayTimeoutSeconds == PlayerSettings.STREAM_AUTOPLAY_TIMEOUT_UNLIMITED
+            // ViewBox: con Castellano se espera a todas las fuentes (hasta 30 s) para elegir la mejor en castellano,
+            // no la primera que llegue (PeLis tarda más que Torrentio).
+            val tiempoEsperaSegundos = if (playerSettings.streamAutoPlayMode == StreamAutoPlayMode.CASTELLANO) {
+                CASTELLANO_ESPERA_FUENTES_SEGUNDOS
+            } else {
+                playerSettings.streamAutoPlayTimeoutSeconds
+            }
+            val isUnlimitedTimeout = tiempoEsperaSegundos == PlayerSettings.STREAM_AUTOPLAY_TIMEOUT_UNLIMITED
 
             fun launchDirectDebridPreparationIfNeeded(streamGroups: List<AddonStreams>) {
                 if (debridPreparationLaunched || streamGroups.none { group -> group.streams.any { it.isReadyForDebridPreparation() } }) {
@@ -1015,8 +1023,8 @@ class StreamScreenViewModel @Inject constructor(
             // - unlimited: check each addon response as it arrives; if a match
             //   is found use it immediately; otherwise keep waiting until all
             //   addons finish or the hard timeout (60s) forces a fallback.
-            val timeoutMs = playerSettings.streamAutoPlayTimeoutSeconds * 1_000L
-            if (PlayerSettings.isBoundedTimeout(playerSettings.streamAutoPlayTimeoutSeconds)) {
+            val timeoutMs = tiempoEsperaSegundos * 1_000L
+            if (PlayerSettings.isBoundedTimeout(tiempoEsperaSegundos)) {
                 delay(timeoutMs)
             }
             timeoutElapsed = true
@@ -2597,3 +2605,6 @@ private fun formatSpeed(context: android.content.Context, bytesPerSec: Long): St
 
 private fun formatMB(context: android.content.Context, bytes: Long): String =
     context.getString(R.string.unit_size_mb, String.format("%.1f", bytes / 1_048_576.0))
+
+/** ViewBox: lo que se espera a las fuentes antes de elegir en castellano. */
+private const val CASTELLANO_ESPERA_FUENTES_SEGUNDOS = 30

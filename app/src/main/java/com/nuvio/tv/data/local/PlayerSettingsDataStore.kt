@@ -329,7 +329,8 @@ enum class NightMode(val settingValue: String) {
  */
 data class PlayerSettings(
     val playerPreference: PlayerPreference = PlayerPreference.INTERNAL,
-    val internalPlayerEngine: InternalPlayerEngine = InternalPlayerEngine.EXOPLAYER,
+    // ViewBox: automático (ExoPlayer, y MPV para los archivos muy pesados).
+    val internalPlayerEngine: InternalPlayerEngine = InternalPlayerEngine.AUTO,
     val autoSwitchInternalPlayerOnError: Boolean = false,
     val useLibass: Boolean = true,
     val libassRenderType: LibassRenderType = LibassRenderType.OVERLAY_OPEN_GL,
@@ -381,10 +382,14 @@ data class PlayerSettings(
     /** The current chapter's title above the progress bar, when chapters are shown. */
     val chapterTitleEnabled: Boolean = true,
     val mpvHi10pGnextSoftwareFallbackEnabled: Boolean = false,
-    /** ViewBox: reescalado Anime4K del anime (con MPV). */
-    val animeUpscaleEnabled: Boolean = false,
-    /** ViewBox: líneas nítidas Anime4K del anime (con MPV). */
-    val animeLineSharpenEnabled: Boolean = false,
+    /** ViewBox: escalador de anime (Anime4K con MPV): 0 desactivado, 1 rápido, 2 suave y claro, 3 nítido y detallado. */
+    val animePreset: Int = 0,
+    /** ViewBox: el escalador y el suavizado también para lo que no es anime. */
+    val animeScopeAllMedia: Boolean = false,
+    /** ViewBox: suavizado de movimiento (interpolación de MPV). */
+    val animeMotionSmoothing: Boolean = false,
+    /** ViewBox: el anime en castellano si lo hay; si no, en japonés con subtítulos. */
+    val animeEnCastellano: Boolean = true,
     val mpvHardwareDecodeMode: MpvHardwareDecodeMode = MpvHardwareDecodeMode.HARDWARE_DIRECT,
     // Display settings
     val frameRateMatchingMode: FrameRateMatchingMode = FrameRateMatchingMode.OFF,
@@ -399,7 +404,8 @@ data class PlayerSettings(
     val postPlayMovieThresholdPercent: Int = DEFAULT_POST_PLAY_MOVIE_THRESHOLD_PERCENT,
     val streamAutoPlayNextEpisodeEnabled: Boolean = false,
     val streamAutoPlayNextEpisodeFallbackEnabled: Boolean = true,
-    val streamAutoPlayFallbackOnFailure: Boolean = false,
+    // ViewBox: si el enlace elegido no arranca, el siguiente mejor en castellano.
+    val streamAutoPlayFallbackOnFailure: Boolean = true,
     val streamAutoPlayFallbackMaxSources: Int = DEFAULT_SOURCE_FALLBACK_MAX_SOURCES,
     val streamAutoPlayFallbackStartupTimeoutSeconds: Int = DEFAULT_SOURCE_STARTUP_TIMEOUT_SECONDS,
     val streamAutoPlayPreferBingeGroupForNextEpisode: Boolean = true,
@@ -740,8 +746,10 @@ class PlayerSettingsDataStore @Inject constructor(
     private val chapterTitleEnabledKey = booleanPreferencesKey("chapter_title_enabled")
     private val mpvHi10pGnextSoftwareFallbackEnabledKey =
         booleanPreferencesKey("mpv_hi10p_gnext_software_fallback_enabled")
-    private val animeUpscaleEnabledKey = booleanPreferencesKey("viewbox_anime_upscale_on_start")
-    private val animeLineSharpenEnabledKey = booleanPreferencesKey("viewbox_anime_line_sharpen_enabled")
+    private val animePresetKey = intPreferencesKey("viewbox_anime_preset")
+    private val animeScopeAllMediaKey = booleanPreferencesKey("viewbox_anime_scope_all_media")
+    private val animeMotionSmoothingKey = booleanPreferencesKey("viewbox_anime_motion_smoothing")
+    private val animeEnCastellanoKey = booleanPreferencesKey("viewbox_anime_en_castellano")
     private val mpvHardwareDecodeModeKey = stringPreferencesKey("mpv_hardware_decode_mode")
     private val frameRateMatchingKey = booleanPreferencesKey("frame_rate_matching")
     private val frameRateMatchingModeKey = stringPreferencesKey("frame_rate_matching_mode")
@@ -1092,8 +1100,8 @@ class PlayerSettingsDataStore @Inject constructor(
                     runCatching { PlayerPreference.valueOf(it) }.getOrDefault(PlayerPreference.INTERNAL)
                 } ?: PlayerPreference.INTERNAL,
                 internalPlayerEngine = prefs[internalPlayerEngineKey]?.let {
-                    runCatching { InternalPlayerEngine.valueOf(it) }.getOrDefault(InternalPlayerEngine.EXOPLAYER)
-                } ?: InternalPlayerEngine.EXOPLAYER,
+                    runCatching { InternalPlayerEngine.valueOf(it) }.getOrDefault(InternalPlayerEngine.AUTO)
+                } ?: InternalPlayerEngine.AUTO,
                 autoSwitchInternalPlayerOnError = prefs[autoSwitchInternalPlayerOnErrorKey] ?: false,
                 useLibass = prefs[useLibassKey] ?: true,
                 libassRenderType = prefs[libassRenderTypeKey]?.let {
@@ -1162,8 +1170,10 @@ class PlayerSettingsDataStore @Inject constructor(
                 chapterTitleEnabled = prefs[chapterTitleEnabledKey] ?: true,
                 mpvHi10pGnextSoftwareFallbackEnabled =
                     prefs[mpvHi10pGnextSoftwareFallbackEnabledKey] ?: false,
-                animeUpscaleEnabled = prefs[animeUpscaleEnabledKey] ?: false,
-                animeLineSharpenEnabled = prefs[animeLineSharpenEnabledKey] ?: false,
+                animePreset = (prefs[animePresetKey] ?: 0).coerceIn(0, 3),
+                animeScopeAllMedia = prefs[animeScopeAllMediaKey] ?: false,
+                animeMotionSmoothing = prefs[animeMotionSmoothingKey] ?: false,
+                animeEnCastellano = prefs[animeEnCastellanoKey] ?: true,
                 mpvHardwareDecodeMode = parseMpvHardwareDecodeMode(prefs[mpvHardwareDecodeModeKey]),
                 frameRateMatchingMode = prefs[frameRateMatchingModeKey]?.let {
                     runCatching { FrameRateMatchingMode.valueOf(it) }.getOrNull()
@@ -1186,7 +1196,7 @@ class PlayerSettingsDataStore @Inject constructor(
                 ),
                 streamAutoPlayNextEpisodeEnabled = prefs[streamAutoPlayNextEpisodeEnabledKey] ?: false,
                 streamAutoPlayNextEpisodeFallbackEnabled = prefs[streamAutoPlayNextEpisodeFallbackEnabledKey] ?: true,
-                streamAutoPlayFallbackOnFailure = prefs[streamAutoPlayFallbackOnFailureKey] ?: false,
+                streamAutoPlayFallbackOnFailure = prefs[streamAutoPlayFallbackOnFailureKey] ?: true,
                 streamAutoPlayFallbackMaxSources = prefs[streamAutoPlayFallbackMaxSourcesKey]
                     ?.coerceIn(
                         PlayerSettings.MIN_SOURCE_FALLBACK_MAX_SOURCES,
@@ -1856,12 +1866,20 @@ class PlayerSettingsDataStore @Inject constructor(
         }
     }
 
-    suspend fun setAnimeUpscaleEnabled(enabled: Boolean) {
-        store().edit { prefs -> prefs[animeUpscaleEnabledKey] = enabled }
+    suspend fun setAnimePreset(preset: Int) {
+        store().edit { prefs -> prefs[animePresetKey] = preset.coerceIn(0, 3) }
     }
 
-    suspend fun setAnimeLineSharpenEnabled(enabled: Boolean) {
-        store().edit { prefs -> prefs[animeLineSharpenEnabledKey] = enabled }
+    suspend fun setAnimeScopeAllMedia(enabled: Boolean) {
+        store().edit { prefs -> prefs[animeScopeAllMediaKey] = enabled }
+    }
+
+    suspend fun setAnimeMotionSmoothing(enabled: Boolean) {
+        store().edit { prefs -> prefs[animeMotionSmoothingKey] = enabled }
+    }
+
+    suspend fun setAnimeEnCastellano(enabled: Boolean) {
+        store().edit { prefs -> prefs[animeEnCastellanoKey] = enabled }
     }
 
     /**

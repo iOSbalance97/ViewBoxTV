@@ -233,13 +233,10 @@ class PlaybackSettingsViewModel @Inject constructor(
         playerSettingsDataStore.setMpvHi10pGnextSoftwareFallbackEnabled(enabled)
     }
 
-    suspend fun setAnimeUpscaleEnabled(enabled: Boolean) {
-        playerSettingsDataStore.setAnimeUpscaleEnabled(enabled)
-    }
-
-    suspend fun setAnimeLineSharpenEnabled(enabled: Boolean) {
-        playerSettingsDataStore.setAnimeLineSharpenEnabled(enabled)
-    }
+    suspend fun setAnimePreset(preset: Int) = playerSettingsDataStore.setAnimePreset(preset)
+    suspend fun setAnimeScopeAllMedia(enabled: Boolean) = playerSettingsDataStore.setAnimeScopeAllMedia(enabled)
+    suspend fun setAnimeMotionSmoothing(enabled: Boolean) = playerSettingsDataStore.setAnimeMotionSmoothing(enabled)
+    suspend fun setAnimeEnCastellano(enabled: Boolean) = playerSettingsDataStore.setAnimeEnCastellano(enabled)
 
 
     suspend fun setDv5ToDv81Enabled(enabled: Boolean) {

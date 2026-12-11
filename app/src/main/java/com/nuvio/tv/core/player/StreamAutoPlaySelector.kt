@@ -145,6 +145,14 @@ object StreamAutoPlaySelector {
         // not be limited by autoplay source/addon selection filters. An installed-addons-only
         // filter would otherwise drop a plugin result set and open the sidebar.
         val targetBingeGroup = preferredBingeGroup?.trim().orEmpty()
+        // ViewBox: con Castellano, el grupo del episodio anterior no salta la elección (si no, se repetía Torrentio
+        // aunque PeLis tuviera algo mejor en castellano); solo desempata dentro del motor.
+        if (mode == StreamAutoPlayMode.CASTELLANO) {
+            if (bingeGroupOnly || candidateStreams.isEmpty()) return null
+            return com.nuvio.tv.core.castellano.Castellano
+                .elegibles(candidateStreams.filter { isPlayable(it) }, targetBingeGroup.ifEmpty { null })
+                .firstOrNull()
+        }
         if (preferBingeGroupInSelection && targetBingeGroup.isNotEmpty()) {
             val bingeGroupMatch = selectBingeGroupMatch(streams, targetBingeGroup)
             if (bingeGroupMatch != null) return bingeGroupMatch

@@ -2129,8 +2129,7 @@ internal fun PlayerRuntimeController.playNextEpisode(userInitiated: Boolean = fa
                 return@launch
             }
 
-            com.nuvio.tv.core.castellano.Castellano.activo =
-                playerSettings.streamAutoPlayMode == StreamAutoPlayMode.CASTELLANO
+            com.nuvio.tv.core.castellano.Castellano.configurar(playerSettings)
             com.nuvio.tv.core.castellano.Castellano.siguiente(nextVideo.season, nextVideo.episode)
             val installedAddons = streamAddonsFor(nextVideo.id)
             val installedAddonOrder = installedAddons.map { it.displayName }

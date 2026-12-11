@@ -631,9 +631,12 @@ class PlayerRuntimeController(
     internal var mpvHi10pGnextSoftwareFallbackEnabledSetting: Boolean = false
     /** ViewBox: shaders Anime4K para el enlace actual (vacío si no es anime o están apagados). */
     internal var animeShaderPaths: List<String> = emptyList()
-    /** Lo que eligió el usuario con el botón de anime en esta sesión del reproductor (null: lo que digan los ajustes). */
-    internal var animeUpscaleUserChoice: Boolean? = null
-    internal var animeLineSharpenSetting: Boolean = false
+    /** Lo elegido con la varita en esta sesión del reproductor (null: lo que digan los ajustes). */
+    internal var animePresetElegido: Int? = null
+    internal var animeMotionElegido: Boolean? = null
+    internal var animePresetActual: Int = 0
+    internal var animeMotionActual: Boolean = false
+    internal var animeAplica: Boolean = false
     internal var mpvHardwareDecodeModeSetting: MpvHardwareDecodeMode = MpvHardwareDecodeMode.AUTO_SAFE
     internal var mpvPreferredAudioLanguages: List<String> = emptyList()
     internal var currentStreamBingeGroup: String? = navigationArgs.bingeGroup
