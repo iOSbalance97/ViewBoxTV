@@ -56,6 +56,29 @@ class NuvioMpvSurfaceView @JvmOverloads constructor(
     private var pathAtMediaRequest: String? = null
     private var hardwareDecodeMode: MpvHardwareDecodeMode = MpvHardwareDecodeMode.HARDWARE_DIRECT
     private var hi10pGnextSoftwareFallbackActive = false
+    /** ViewBox: shaders Anime4K activos (rutas en la memoria de la app); vacío si no es anime. */
+    @Volatile
+    private var animeShaderPaths: List<String> = emptyList()
+
+    /** Con Anime4K el vídeo tiene que pasar por la GPU de MPV: decodificación por hardware con copia. */
+    private fun hwdecEfectivo(): String = when {
+        hi10pGnextSoftwareFallbackActive -> MPV_HWDEC_DISABLED
+        animeShaderPaths.isNotEmpty() && hardwareDecodeMode != MpvHardwareDecodeMode.DISABLED -> "mediacodec-copy"
+        else -> hardwareDecodeMode.toMpvHwdecValue()
+    }
+
+    fun applyAnimeShaders(paths: List<String>) {
+        if (paths == animeShaderPaths) return
+        animeShaderPaths = paths
+        if (!initialized) return
+        runCatching {
+            mpv.setPropertyString("glsl-shaders", paths.joinToString(":"))
+            mpv.setPropertyString("hwdec", hwdecEfectivo())
+            Log.d(TAG, "ViewBox: shaders de anime ${paths.joinToString(",") { it.substringAfterLast('/') }.ifEmpty { "ninguno" }}")
+        }.onFailure {
+            Log.w(TAG, "No se pudieron aplicar los shaders de anime: ${it.message}")
+        }
+    }
     private var appliedHi10pGnextSoftwareFallback: Boolean? = null
     private var cachedTrackList: MpvTrackListCache? = null
     private var currentAspectMode: AspectMode = AspectMode.ORIGINAL
@@ -377,7 +400,7 @@ class NuvioMpvSurfaceView @JvmOverloads constructor(
         hardwareDecodeMode = mode
         if (!initialized || hi10pGnextSoftwareFallbackActive) return
         runCatching {
-            mpv.setPropertyString("hwdec", mode.toMpvHwdecValue())
+            mpv.setPropertyString("hwdec", hwdecEfectivo())
         }.onFailure {
             Log.w(TAG, "Failed to apply mpv hardware decode mode ($mode): ${it.message}")
         }
@@ -388,7 +411,7 @@ class NuvioMpvSurfaceView @JvmOverloads constructor(
         if (!initialized || appliedHi10pGnextSoftwareFallback == active) return
         runCatching {
             val videoOutput = if (active) MPV_VIDEO_OUTPUT_GPU_NEXT else MPV_VIDEO_OUTPUT_GPU
-            val hardwareDecoder = if (active) MPV_HWDEC_DISABLED else hardwareDecodeMode.toMpvHwdecValue()
+            val hardwareDecoder = hwdecEfectivo()
             setVo(videoOutput)
             mpv.setPropertyString("vo", videoOutput)
             mpv.setPropertyString("hwdec", hardwareDecoder)
@@ -937,10 +960,10 @@ class NuvioMpvSurfaceView @JvmOverloads constructor(
         mpv.setOptionString("sub-font", "Roboto")
         mpv.setOptionString("sub-use-margins", "yes")
         mpv.setOptionString("sub-ass-force-margins", "yes")
-        mpv.setOptionString(
-            "hwdec",
-            if (hi10pGnextSoftwareFallbackActive) MPV_HWDEC_DISABLED else hardwareDecodeMode.toMpvHwdecValue()
-        )
+        mpv.setOptionString("hwdec", hwdecEfectivo())
+        if (animeShaderPaths.isNotEmpty()) {
+            mpv.setOptionString("glsl-shaders", animeShaderPaths.joinToString(":"))
+        }
         appliedHi10pGnextSoftwareFallback = hi10pGnextSoftwareFallbackActive
         mpv.setOptionString("hwdec-codecs", "h264,hevc,mpeg4,mpeg2video,vp8,vp9,av1")
         mpv.setOptionString("ao", "audiotrack,opensles")

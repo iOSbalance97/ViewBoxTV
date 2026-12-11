@@ -440,12 +440,19 @@ class StreamScreenViewModel @Inject constructor(
             // ViewBox: el motor de castellano sabe qué se busca (temporada, episodio, año, anime).
             com.nuvio.tv.core.castellano.Castellano.activo =
                 playerSettings.streamAutoPlayMode == StreamAutoPlayMode.CASTELLANO
+            val esAnime = com.nuvio.tv.core.castellano.AnimeShaders.esAnime(
+                genres = (_uiState.value.genres ?: genres).orEmpty().split(',', '/', '|').map { it.trim() },
+                language = contentLanguage,
+                country = null,
+                id = contentId ?: videoId,
+                type = contentType,
+            )
+            contentId?.let { com.nuvio.tv.core.castellano.Castellano.animePorId[it] = esAnime }
             com.nuvio.tv.core.castellano.Castellano.preparar(
                 season = season,
                 episode = episode,
                 year = _uiState.value.year ?: year,
-                genres = _uiState.value.genres ?: genres,
-                language = contentLanguage,
+                anime = esAnime,
             )
             if (manualSelection) {
                 directAutoPlayModeInitializedForSession = true

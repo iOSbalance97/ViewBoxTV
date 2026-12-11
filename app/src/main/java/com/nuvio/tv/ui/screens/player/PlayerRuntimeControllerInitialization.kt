@@ -278,6 +278,23 @@ internal fun PlayerRuntimeController.initializePlayer(
             if (effectiveInternalPlayerEngine == InternalPlayerEngine.AUTO) {
                 effectiveInternalPlayerEngine = resolveAutoInternalPlayerEngine()
             }
+            // ViewBox: el anime con reescalado o líneas nítidas se ve con MPV y los shaders Anime4K.
+            val esAnime = contentId?.let { com.nuvio.tv.core.castellano.Castellano.animePorId[it] }
+                ?: com.nuvio.tv.core.castellano.AnimeShaders.esAnime(metaGenres, contentLanguage, metaCountry, contentId, contentType)
+            com.nuvio.tv.core.castellano.Castellano.activo =
+                playerSettings.streamAutoPlayMode == com.nuvio.tv.data.local.StreamAutoPlayMode.CASTELLANO
+            com.nuvio.tv.core.castellano.Castellano.preparar(currentSeason, currentEpisode, null, esAnime)
+            animeShaderPaths = if (esAnime && !clearKeysNeedExoPlayer) {
+                com.nuvio.tv.core.castellano.AnimeShaders.mpvShaderPaths(
+                    context,
+                    upscaleEnabled = playerSettings.animeUpscaleEnabled,
+                    lineSharpenEnabled = playerSettings.animeLineSharpenEnabled
+                )
+            } else emptyList()
+            if (animeShaderPaths.isNotEmpty() && overrideInternalPlayerEngine == null) {
+                effectiveInternalPlayerEngine = InternalPlayerEngine.MVP_PLAYER
+            }
+            mpvView?.applyAnimeShaders(animeShaderPaths)
             runtimeInternalPlayerEngineOverride = overrideInternalPlayerEngine
             if (overrideInternalPlayerEngine == null && playerSettings.internalPlayerEngine == InternalPlayerEngine.AUTO) {
                 resolvedAutoPlayerEngine = effectiveInternalPlayerEngine

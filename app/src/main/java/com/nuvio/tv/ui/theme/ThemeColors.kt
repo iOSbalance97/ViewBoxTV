@@ -91,11 +91,38 @@ object ThemeColors {
         backgroundCard = NuvioPrimitives.neutral850
     )
 
+    /**
+     * ViewBox Glass: negro azulado, superficies de cristal translúcido sobre el fondo y foco blanco hielo,
+     * el «toque Liquid Glass» de ViewBox para iPhone llevado a la tele.
+     */
+    val ViewBoxGlass = ThemeColorPalette(
+        secondary = Color(0xFFEAF2FF),
+        secondaryVariant = Color(0xFFB9CCF2),
+        onSecondary = Color(0xFF0A0D14),
+        onSecondaryVariant = Color(0xFF0A0D14),
+        accentGradient = listOf(Color(0xFFFFFFFF), Color(0xFFCFE0FF), Color(0xFF9FB8EE)),
+        focusRing = Color(0xFFF2F7FF),
+        focusRingGradient = listOf(Color(0xFFFFFFFF), Color(0xFFB8CCFF), Color(0xFFFFFFFF)),
+        focusBackground = Color(0x33DCE8FF),
+        background = Color(0xFF06080C),
+        backgroundElevated = Color(0xFF0E121A),
+        backgroundCard = Color(0xFF141924),
+        surface = Color(0xD9161B26),
+        surfaceVariant = Color(0xCC1C2230),
+        panel = Color(0xB30E121A),
+        overlay = Color(0xB3000000),
+        field = Color(0xCC1A2030),
+        menu = Color(0xD9121722),
+        modal = Color(0xE60E121A),
+        playerOverlay = Color(0x99000000)
+    )
+
     fun getColorPalette(
         theme: AppTheme,
         customColors: CustomThemeColors = CustomThemeColors.Default
     ): ThemeColorPalette {
         return when (theme) {
+            AppTheme.VIEWBOX_GLASS -> ViewBoxGlass
             AppTheme.CUSTOM -> customColors.toColorPalette()
             AppTheme.GOLD -> SupporterThemeColors.Gold
             AppTheme.JADE -> SupporterThemeColors.Jade

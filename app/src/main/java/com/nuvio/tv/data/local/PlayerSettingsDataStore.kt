@@ -381,6 +381,10 @@ data class PlayerSettings(
     /** The current chapter's title above the progress bar, when chapters are shown. */
     val chapterTitleEnabled: Boolean = true,
     val mpvHi10pGnextSoftwareFallbackEnabled: Boolean = false,
+    /** ViewBox: reescalado Anime4K del anime (con MPV). */
+    val animeUpscaleEnabled: Boolean = true,
+    /** ViewBox: líneas nítidas Anime4K del anime (con MPV). */
+    val animeLineSharpenEnabled: Boolean = false,
     val mpvHardwareDecodeMode: MpvHardwareDecodeMode = MpvHardwareDecodeMode.HARDWARE_DIRECT,
     // Display settings
     val frameRateMatchingMode: FrameRateMatchingMode = FrameRateMatchingMode.OFF,
@@ -736,6 +740,8 @@ class PlayerSettingsDataStore @Inject constructor(
     private val chapterTitleEnabledKey = booleanPreferencesKey("chapter_title_enabled")
     private val mpvHi10pGnextSoftwareFallbackEnabledKey =
         booleanPreferencesKey("mpv_hi10p_gnext_software_fallback_enabled")
+    private val animeUpscaleEnabledKey = booleanPreferencesKey("viewbox_anime_upscale_enabled")
+    private val animeLineSharpenEnabledKey = booleanPreferencesKey("viewbox_anime_line_sharpen_enabled")
     private val mpvHardwareDecodeModeKey = stringPreferencesKey("mpv_hardware_decode_mode")
     private val frameRateMatchingKey = booleanPreferencesKey("frame_rate_matching")
     private val frameRateMatchingModeKey = stringPreferencesKey("frame_rate_matching_mode")
@@ -1156,6 +1162,8 @@ class PlayerSettingsDataStore @Inject constructor(
                 chapterTitleEnabled = prefs[chapterTitleEnabledKey] ?: true,
                 mpvHi10pGnextSoftwareFallbackEnabled =
                     prefs[mpvHi10pGnextSoftwareFallbackEnabledKey] ?: false,
+                animeUpscaleEnabled = prefs[animeUpscaleEnabledKey] ?: true,
+                animeLineSharpenEnabled = prefs[animeLineSharpenEnabledKey] ?: false,
                 mpvHardwareDecodeMode = parseMpvHardwareDecodeMode(prefs[mpvHardwareDecodeModeKey]),
                 frameRateMatchingMode = prefs[frameRateMatchingModeKey]?.let {
                     runCatching { FrameRateMatchingMode.valueOf(it) }.getOrNull()
@@ -1846,6 +1854,14 @@ class PlayerSettingsDataStore @Inject constructor(
         store().edit { prefs ->
             prefs[mpvHi10pGnextSoftwareFallbackEnabledKey] = enabled
         }
+    }
+
+    suspend fun setAnimeUpscaleEnabled(enabled: Boolean) {
+        store().edit { prefs -> prefs[animeUpscaleEnabledKey] = enabled }
+    }
+
+    suspend fun setAnimeLineSharpenEnabled(enabled: Boolean) {
+        store().edit { prefs -> prefs[animeLineSharpenEnabledKey] = enabled }
     }
 
     /**

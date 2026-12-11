@@ -43,22 +43,14 @@ object Castellano {
     var animeEnCastellano: Boolean = false
 
     private val ANIO = Regex("""(19|20)\d{2}""")
-    private val JAPON = Regex("(?i)japan|japón|japon|\\bjp\\b|\\bja\\b|\\bjpn\\b")
-    private val ANIMACION = Regex("(?i)anim")
 
-    fun preparar(
-        season: Int?,
-        episode: Int?,
-        year: String?,
-        genres: String?,
-        language: String?,
-        country: String? = null,
-    ) {
+    fun preparar(season: Int?, episode: Int?, year: String?, anime: Boolean) {
         val anio = year?.let { ANIO.find(it)?.value?.toIntOrNull() }
-        val anime = genres != null && ANIMACION.containsMatchIn(genres) &&
-            (JAPON.containsMatchIn(language.orEmpty()) || JAPON.containsMatchIn(country.orEmpty()))
         contexto = Contexto(season, episode, if (season == null) anio else null, anime && !animeEnCastellano)
     }
+
+    /** Si cada título (por id de contenido) es anime, para que el reproductor active Anime4K desde el principio. */
+    val animePorId: MutableMap<String, Boolean> = java.util.concurrent.ConcurrentHashMap()
 
     /** El siguiente episodio desde el reproductor: mismo título (anime o no), otro episodio. */
     fun siguiente(season: Int?, episode: Int?) {

@@ -1,6 +1,8 @@
 package com.nuvio.tv.domain.model
 
 enum class AppTheme(val displayName: String) {
+    /** ViewBox: oscuro, cristal translúcido (Liquid Glass) y foco luminoso. */
+    VIEWBOX_GLASS("ViewBox Glass"),
     CUSTOM("Custom"),
     GOLD("Gold"),
     JADE("Jade"),

@@ -146,6 +146,23 @@ internal fun PlaybackVideoSection(
         )
     }
 
+    // ViewBox: el anime se ve con MPV y Anime4K cuando alguna de estas opciones está activa.
+    SettingsSectionLabel(text = stringResource(R.string.viewbox_anime_label))
+    SettingsToggleRow(
+        title = stringResource(R.string.viewbox_anime_upscale_title),
+        subtitle = stringResource(R.string.viewbox_anime_upscale_subtitle),
+        checked = settings.animeUpscaleEnabled,
+        onToggle = { onUpdate { setAnimeUpscaleEnabled(!settings.animeUpscaleEnabled) } },
+        enabled = enabled
+    )
+    SettingsToggleRow(
+        title = stringResource(R.string.viewbox_anime_sharpen_title),
+        subtitle = stringResource(R.string.viewbox_anime_sharpen_subtitle),
+        checked = settings.animeLineSharpenEnabled,
+        onToggle = { onUpdate { setAnimeLineSharpenEnabled(!settings.animeLineSharpenEnabled) } },
+        enabled = enabled
+    )
+
     if (settings.usesMpvEngine) {
         SettingsSectionLabel(text = stringResource(R.string.playback_mpv_decoding_label))
         SettingsActionRow(

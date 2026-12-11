@@ -233,6 +233,14 @@ class PlaybackSettingsViewModel @Inject constructor(
         playerSettingsDataStore.setMpvHi10pGnextSoftwareFallbackEnabled(enabled)
     }
 
+    suspend fun setAnimeUpscaleEnabled(enabled: Boolean) {
+        playerSettingsDataStore.setAnimeUpscaleEnabled(enabled)
+    }
+
+    suspend fun setAnimeLineSharpenEnabled(enabled: Boolean) {
+        playerSettingsDataStore.setAnimeLineSharpenEnabled(enabled)
+    }
+
 
     suspend fun setDv5ToDv81Enabled(enabled: Boolean) {
         playerSettingsDataStore.setDv5ToDv81Enabled(enabled)
