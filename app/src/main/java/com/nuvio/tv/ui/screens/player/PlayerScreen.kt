@@ -68,6 +68,7 @@ import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.AspectRatio
+import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ClosedCaption
@@ -3231,6 +3232,18 @@ private fun PlayerControlsOverlay(
                                 onDownKey = onHideControls,
                                 onFocused = onResetHideTimer
                             )
+                            if (uiState.esAnime) {
+                                // ViewBox: la varita enciende o apaga el reescalado de anime (Anime4K).
+                                ControlButton(
+                                    icon = Icons.Default.AutoFixHigh,
+                                    contentDescription = stringResource(R.string.viewbox_anime_button),
+                                    onClick = { viewModel.onEvent(PlayerEvent.OnToggleAnimeUpscale) },
+                                    upFocusRequester = progressUpTarget,
+                                    onDownKey = onHideControls,
+                                    onFocused = onResetHideTimer,
+                                    contentColor = if (uiState.animeUpscaleActive) Color(0xFFB8CCFF) else Color.White
+                                )
+                            }
                             onOpenInExternalPlayer?.let { openInExternalPlayer ->
                                 ControlButton(
                                     icon = Icons.AutoMirrored.Filled.OpenInNew,

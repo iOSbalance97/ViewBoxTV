@@ -42,6 +42,15 @@ object AnimeShaders {
             (genres.any { ANIMACION.containsMatchIn(it) } &&
                 (JAPON.containsMatchIn(language.orEmpty()) || JAPON.containsMatchIn(country.orEmpty())))
 
+    /**
+     * Anime4K necesita OpenGL ES 3.0. Las GPU de solo OpenGL ES 2 (como la Mali-450 de la primera Mi Box S)
+     * dejan la imagen en negro con los shaders puestos.
+     */
+    fun gpuCompatible(context: Context): Boolean {
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager ?: return false
+        return (am.deviceConfigurationInfo?.reqGlEsVersion ?: 0) >= 0x30000
+    }
+
     fun shaderNames(upscaleEnabled: Boolean, lineSharpenEnabled: Boolean): List<String> = buildList {
         if (lineSharpenEnabled) addAll(listOf(RESTORE_SHADER, DARKEN_SHADER, THIN_SHADER))
         if (upscaleEnabled) add(UPSCALE_SHADER)

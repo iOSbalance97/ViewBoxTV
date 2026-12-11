@@ -284,16 +284,24 @@ internal fun PlayerRuntimeController.initializePlayer(
             com.nuvio.tv.core.castellano.Castellano.activo =
                 playerSettings.streamAutoPlayMode == com.nuvio.tv.data.local.StreamAutoPlayMode.CASTELLANO
             com.nuvio.tv.core.castellano.Castellano.preparar(currentSeason, currentEpisode, null, esAnime)
-            animeShaderPaths = if (esAnime && !clearKeysNeedExoPlayer) {
+            // Encendido si el usuario lo activó con el botón en esta sesión o si el ajuste dice «al empezar».
+            val animeEncendido = animeUpscaleUserChoice
+                ?: (playerSettings.animeUpscaleEnabled || playerSettings.animeLineSharpenEnabled)
+            animeShaderPaths = if (
+                esAnime && animeEncendido && !clearKeysNeedExoPlayer &&
+                com.nuvio.tv.core.castellano.AnimeShaders.gpuCompatible(context)
+            ) {
                 com.nuvio.tv.core.castellano.AnimeShaders.mpvShaderPaths(
                     context,
-                    upscaleEnabled = playerSettings.animeUpscaleEnabled,
+                    upscaleEnabled = true,
                     lineSharpenEnabled = playerSettings.animeLineSharpenEnabled
                 )
             } else emptyList()
             if (animeShaderPaths.isNotEmpty() && overrideInternalPlayerEngine == null) {
                 effectiveInternalPlayerEngine = InternalPlayerEngine.MVP_PLAYER
             }
+            animeLineSharpenSetting = playerSettings.animeLineSharpenEnabled
+            _uiState.update { it.copy(esAnime = esAnime, animeUpscaleActive = animeShaderPaths.isNotEmpty()) }
             mpvView?.applyAnimeShaders(animeShaderPaths)
             runtimeInternalPlayerEngineOverride = overrideInternalPlayerEngine
             if (overrideInternalPlayerEngine == null && playerSettings.internalPlayerEngine == InternalPlayerEngine.AUTO) {

@@ -3421,8 +3421,12 @@ Utilizas esta función bajo tu entera responsabilidad. P2P se puede desactivar e
     <string name="autoplay_mode_castellano">Castellano (ViewBox)</string>
     <string name="autoplay_mode_castellano_desc">Elige sola la fuente en castellano de España con la máxima calidad; aparta el latino y lo que no es del título. El anime va en japonés con subtítulos.</string>
     <string name="viewbox_anime_label">Anime (ViewBox)</string>
-    <string name="viewbox_anime_upscale_title">Reescalado de anime</string>
-    <string name="viewbox_anime_upscale_subtitle">Anime4K sube el anime a la resolución de la tele. Usa el reproductor MPV.</string>
+    <string name="viewbox_anime_upscale_title">Reescalado de anime al empezar</string>
+    <string name="viewbox_anime_upscale_subtitle">Anime4K con el reproductor MPV. También se enciende y apaga con el botón de la varita en el reproductor.</string>
     <string name="viewbox_anime_sharpen_title">Líneas nítidas</string>
     <string name="viewbox_anime_sharpen_subtitle">Restaura y afila el trazo del anime. Pide más a la GPU.</string>
+    <string name="viewbox_anime_button">Reescalado de anime</string>
+    <string name="viewbox_anime_on">Reescalado de anime activado</string>
+    <string name="viewbox_anime_off">Reescalado de anime desactivado</string>
+    <string name="viewbox_anime_gpu">La GPU de este aparato no admite Anime4K (necesita OpenGL ES 3)</string>
 </resources>
