@@ -135,12 +135,13 @@ android {
     ndkVersion = "29.0.14206865"
 
     defaultConfig {
-        applicationId = "com.nuvio.tv"
+        // ViewBox TV: se instala junto a Nuvio TV sin pisarlo.
+        applicationId = "com.viewbox.tv"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1085
-        versionName = "1.2.0-beta.6"
+        versionCode = (project.findProperty("viewbox.versionCode") as String?)?.toIntOrNull() ?: 1085
+        versionName = (project.findProperty("viewbox.versionName") as String?) ?: "1.0.0"
 
         buildConfigField("String", "PARENTAL_GUIDE_API_URL", "\"${localProperties.getProperty("PARENTAL_GUIDE_API_URL", "")}\"")
         buildConfigField("String", "INTRODB_API_URL", "\"${localProperties.getProperty("INTRODB_API_URL", "")}\"")
@@ -180,8 +181,8 @@ android {
         buildConfigField("String", "SENTRY_DSN", buildConfigString(sentryDsn))
 
         // In-app updater (GitHub Releases)
-        buildConfigField("String", "GITHUB_OWNER", "\"NuvioMedia\"")
-        buildConfigField("String", "GITHUB_REPO", "\"NuvioTV\"")
+        buildConfigField("String", "GITHUB_OWNER", "\"iOSbalance97\"")
+        buildConfigField("String", "GITHUB_REPO", "\"ViewBoxTV\"")
     }
 
     flavorDimensions += "distribution"

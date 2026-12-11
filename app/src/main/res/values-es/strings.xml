@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Nuvio</string>
+    <string name="app_name">ViewBox</string>
     <string name="tv_channel_continue_watching">Continuar viendo</string>
     <string name="type_movie">Película</string>
     <string name="type_movies">Películas</string>
@@ -3417,4 +3417,7 @@ Utilizas esta función bajo tu entera responsabilidad. P2P se puede desactivar e
     <string name="stream_resume_from_time">Reanudar desde %1$s</string>
     <string name="stream_resume_from_percent">Reanudar desde %1$d%%</string>
 
+    <!-- ViewBox -->
+    <string name="autoplay_mode_castellano">Castellano (ViewBox)</string>
+    <string name="autoplay_mode_castellano_desc">Elige sola la fuente en castellano de España con la máxima calidad; aparta el latino y lo que no es del título. El anime va en japonés con subtítulos.</string>
 </resources>

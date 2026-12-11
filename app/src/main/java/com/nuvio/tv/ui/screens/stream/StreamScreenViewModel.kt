@@ -437,6 +437,16 @@ class StreamScreenViewModel @Inject constructor(
         streamLoadJob = newScope.launch {
             streamLoadCompleted = false
             val playerSettings = playerSettingsDataStore.playerSettings.first()
+            // ViewBox: el motor de castellano sabe qué se busca (temporada, episodio, año, anime).
+            com.nuvio.tv.core.castellano.Castellano.activo =
+                playerSettings.streamAutoPlayMode == StreamAutoPlayMode.CASTELLANO
+            com.nuvio.tv.core.castellano.Castellano.preparar(
+                season = season,
+                episode = episode,
+                year = _uiState.value.year ?: year,
+                genres = _uiState.value.genres ?: genres,
+                language = contentLanguage,
+            )
             if (manualSelection) {
                 directAutoPlayModeInitializedForSession = true
                 directAutoPlayFlowEnabledForSession = false
@@ -604,10 +614,12 @@ class StreamScreenViewModel @Inject constructor(
             } else null
 
             fun applySuccess(addonStreamGroups: List<AddonStreams>, isAllLoaded: Boolean) {
-                val orderedAddonStreams = StreamAutoPlaySelector.orderAddonStreams(
-                    addonStreamGroups,
-                    sourceOrder,
-                    preferredServerNames
+                val orderedAddonStreams = com.nuvio.tv.core.castellano.Castellano.presentar(
+                    StreamAutoPlaySelector.orderAddonStreams(
+                        addonStreamGroups,
+                        sourceOrder,
+                        preferredServerNames
+                    )
                 )
 
                 // Preserve badges already computed by prior badge jobs so they

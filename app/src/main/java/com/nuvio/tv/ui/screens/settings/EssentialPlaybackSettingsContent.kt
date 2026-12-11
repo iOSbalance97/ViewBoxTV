@@ -64,14 +64,16 @@ fun EssentialPlaybackSettingsContent(
                             StreamAutoPlayMode.FIRST_STREAM -> stringResource(R.string.stream_auto_play_first_stream)
                             StreamAutoPlayMode.MANUAL -> stringResource(R.string.stream_auto_play_manual_short)
                             StreamAutoPlayMode.REGEX_MATCH -> stringResource(R.string.stream_auto_play_smart_match)
+                            StreamAutoPlayMode.CASTELLANO -> stringResource(R.string.autoplay_mode_castellano)
                             null -> ""
                         },
                         onClick = {
-                            val current = settings?.streamAutoPlayMode ?: StreamAutoPlayMode.MANUAL
-                            val next = if (current == StreamAutoPlayMode.MANUAL) {
-                                StreamAutoPlayMode.FIRST_STREAM
-                            } else {
-                                StreamAutoPlayMode.MANUAL
+                            val current = settings?.streamAutoPlayMode ?: StreamAutoPlayMode.CASTELLANO
+                            // ViewBox: Castellano → Primera fuente → Manual → Castellano.
+                            val next = when (current) {
+                                StreamAutoPlayMode.CASTELLANO -> StreamAutoPlayMode.FIRST_STREAM
+                                StreamAutoPlayMode.FIRST_STREAM -> StreamAutoPlayMode.MANUAL
+                                else -> StreamAutoPlayMode.CASTELLANO
                             }
                             coroutineScope.launch { viewModel.setStreamAutoPlayMode(next) }
                         },

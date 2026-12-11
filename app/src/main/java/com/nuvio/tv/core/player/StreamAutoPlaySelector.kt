@@ -163,6 +163,9 @@ object StreamAutoPlaySelector {
         return when (mode) {
             StreamAutoPlayMode.MANUAL -> null
             StreamAutoPlayMode.FIRST_STREAM -> candidateStreams.firstOrNull { isPlayable(it) }
+            StreamAutoPlayMode.CASTELLANO -> com.nuvio.tv.core.castellano.Castellano
+                .elegibles(candidateStreams.filter { isPlayable(it) }, targetBingeGroup.ifEmpty { null })
+                .firstOrNull()
             StreamAutoPlayMode.REGEX_MATCH -> {
                 val pattern = regexPattern.trim()
 

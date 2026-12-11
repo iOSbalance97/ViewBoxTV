@@ -984,10 +984,31 @@ private fun PlayerRuntimeController.hasSparseMpvSubtitleMetadataForEngineSwitch(
     return sparseCount > 0 && sparseCount * 2 >= tracks.size
 }
 
+/**
+ * ViewBox: al empezar cada enlace, la pista de audio de castellano de España (aunque la latina también diga «spa»),
+ * o la japonesa en anime. Solo una vez por enlace y nunca por encima de una pista que haya elegido el usuario.
+ */
+internal fun PlayerRuntimeController.aplicarAudioCastellano(audioTracks: List<TrackInfo>) {
+    val castellano = com.nuvio.tv.core.castellano.Castellano
+    if (!castellano.activo || audioTracks.size < 2) return
+    val url = currentStreamUrl.takeIf { it.isNotBlank() } ?: return
+    if (castellano.urlAudioElegido == url) return
+    if (pendingEngineSwitchTrackPreference != null || persistedTrackPreference?.audio != null) return
+    castellano.urlAudioElegido = url
+    val posicion = castellano.indicePistaAudio(
+        audioTracks.mapIndexed { i, t -> Triple(i, t.name, t.language) }
+    ) ?: return
+    if (audioTracks.getOrNull(posicion)?.isSelected == true) return
+    Log.d(PlayerRuntimeController.TAG, "ViewBox: audio en castellano index=$posicion name=${audioTracks[posicion].name}")
+    selectAudioTrack(posicion)
+    _uiState.update { it.copy(selectedAudioTrackIndex = posicion) }
+}
+
 internal fun PlayerRuntimeController.applyPersistedTrackPreference(
     audioTracks: List<TrackInfo>,
     subtitleTracks: List<TrackInfo>
 ) {
+    aplicarAudioCastellano(audioTracks)
     val switchPending = pendingEngineSwitchTrackPreference
         ?.takeIf { it.streamUrl == currentStreamUrl }
     if (pendingEngineSwitchTrackPreference != null && switchPending == null) {

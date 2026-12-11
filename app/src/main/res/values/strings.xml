@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Nuvio</string>
+    <string name="app_name">ViewBox</string>
     <string name="tv_channel_continue_watching">Continue Watching</string>
     <string name="type_movie">Movie</string>
     <string name="type_movies">Movies</string>
@@ -3658,4 +3658,7 @@
         <item quantity="one">%d clip</item>
         <item quantity="other">%d clips</item>
     </plurals>
+    <!-- ViewBox -->
+    <string name="autoplay_mode_castellano">Castellano (ViewBox)</string>
+    <string name="autoplay_mode_castellano_desc">Elige sola la fuente en castellano de España con la máxima calidad; aparta el latino y lo que no es del título. El anime va en japonés con subtítulos.</string>
 </resources>

@@ -1,3 +1,23 @@
+# ViewBox TV
+
+**Nuvio TV con prioridad al castellano de España**: la versión para Android TV de
+[ViewBox](https://github.com/iOSbalance97/BalooTV). Fork de [Nuvio TV](https://github.com/NuvioMedia/NuvioTV) con el
+motor de fuentes de [BalooTV](https://github.com/balootvapp/balootv):
+
+- Modo de reproducción **Castellano** (por defecto): elige sola la fuente en castellano y, dentro, la de máxima calidad;
+  aparta el latino y lo que no es del título; el anime va en japonés con subtítulos.
+- Lista de fuentes con el castellano primero e insignias de idioma.
+- En el reproductor, pone la pista de audio de España aunque la latina también diga «spa».
+
+No es oficial ni está afiliada a Nuvio. No trae contenido: reproduce lo que conecta cada usuario.
+
+## Compilar (sin PC)
+
+Cada cambio en `dev` compila el APK con GitHub Actions y lo publica en **Releases**. Secretos opcionales del
+repositorio: `TMDB_API_KEY`, `TRAKT_CLIENT_ID`, `TRAKT_CLIENT_SECRET`. GPL-3.0, como Nuvio TV.
+
+---
+
 <div align="center">
 
   <img src="assets/brand/app_logo_wordmark.png" alt="Nuvio" width="300" />

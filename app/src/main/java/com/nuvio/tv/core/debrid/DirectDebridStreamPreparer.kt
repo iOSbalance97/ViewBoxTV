@@ -114,9 +114,12 @@ class DirectDebridStreamPreparer @Inject constructor(
             }
         }
 
-        candidates
+        val resto = candidates
             .filter { candidate -> prioritized.none { it.preparationKey() == candidate.preparationKey() } }
-            .forEach(prioritized::add)
+        // ViewBox: con el modo Castellano se preparan antes los enlaces en castellano y de más calidad.
+        (if (playerSettings.streamAutoPlayMode == StreamAutoPlayMode.CASTELLANO) {
+            com.nuvio.tv.core.castellano.Castellano.ordenar(resto)
+        } else resto).forEach(prioritized::add)
 
         return prioritized.take(limit)
     }
