@@ -86,6 +86,15 @@ ${tabButtons}
         <button class="btn" id="addBtn" onclick="addAddon()">${context.getString(R.string.web_btn_add)}</button>
       </div>
       <div class="add-error" id="addError"></div>
+      <div class="viewbox-traspaso" style="margin-top:1.25rem">
+        <label>Pasar fuentes de otro aparato (ViewBox)</label>
+        <textarea id="viewboxCodigo" rows="4" placeholder="Pega aquí lo que copiaste con «Copiar mis fuentes» en ViewBox del iPhone" autocapitalize="off" spellcheck="false" style="width:100%;box-sizing:border-box;background:transparent;border:1px solid rgba(255,255,255,0.12);border-radius:16px;padding:0.75rem 1rem;color:#fff;font-family:inherit;font-size:0.85rem;resize:vertical"></textarea>
+        <div class="add-row" style="margin-top:0.5rem">
+          <button class="btn" id="viewboxPegarBtn" onclick="viewboxPegar()" style="flex:1">Añadir las pegadas</button>
+          <button class="btn" onclick="viewboxCopiar()" style="flex:1">Copiar las de la tele</button>
+        </div>
+        <div id="viewboxMensaje" style="margin-top:0.5rem;font-size:0.85rem;opacity:0.85"></div>
+      </div>
       <div class="tracking-consent" id="trackingConsent">
         <div class="tracking-consent-title">${context.getString(R.string.addon_tracking_consent_title)}</div>
         <div class="tracking-consent-body" id="trackingConsentBody"></div>
@@ -2011,6 +2020,87 @@ async function addAddon() {
   addons.push({ url: url, name: name, description: null, isNew: true });
   input.value = '';
   renderAddons();
+}
+
+// ViewBox: pasar las fuentes configuradas entre aparatos con un texto (el que copia «Copiar mis fuentes» en el iPhone).
+var viewboxDeSerieLista = [
+  'https://catalog.nuvio.tv',
+  'https://pelis-addon.com',
+  'https://torrentio.strem.fun',
+  'https://aiostreams.elfhosted.com/stremio',
+  'https://animesub.duckdns.org',
+  'https://opensubtitles-v3.strem.io',
+  'https://v3-cinemeta.strem.io'
+];
+
+function viewboxNormalizar(url) {
+  url = url.trim().replace(/[.,;)]+$/, '');
+  if (url.toLowerCase().indexOf('stremio://') === 0) url = 'https://' + url.substring(10);
+  url = url.replace(/\/manifest\.json$/i, '').replace(/\/+$/, '');
+  return url;
+}
+
+function viewboxDeSerie(url) {
+  var u = url.toLowerCase();
+  return viewboxDeSerieLista.some(function(d) { return d === u; });
+}
+
+async function viewboxPegar() {
+  if (!allowAddonManagement) return;
+  var area = document.getElementById('viewboxCodigo');
+  var msg = document.getElementById('viewboxMensaje');
+  var btn = document.getElementById('viewboxPegarBtn');
+  var encontrados = area.value.match(/(?:https?|stremio):\/\/[^\s"'<>]+/gi) || [];
+  var nuevas = 0, yaEstaban = 0, saltadas = 0;
+  btn.disabled = true;
+  msg.textContent = 'Comprobando las fuentes…';
+  for (var i = 0; i < encontrados.length; i++) {
+    var url = viewboxNormalizar(encontrados[i]);
+    if (viewboxDeSerie(url)) continue;
+    var repetida = addons.some(function(a) { return a.url.toLowerCase() === url.toLowerCase(); });
+    if (repetida) { yaEstaban++; continue; }
+    var manifest = null;
+    try {
+      var res = await fetchWithTimeout(manifestUrlFor(url), {}, 8000);
+      if (res.ok) manifest = await res.json();
+    } catch (e) {
+      manifest = null;
+    }
+    if (isTrackingManifest(manifest)) { saltadas++; continue; }
+    addons.push({ url: url, name: (manifest && manifest.name) || url, description: null, isNew: true });
+    nuevas++;
+  }
+  btn.disabled = false;
+  renderAddons();
+  if (encontrados.length === 0) {
+    msg.textContent = 'No he encontrado ninguna fuente en lo pegado.';
+    return;
+  }
+  var partes = [];
+  if (nuevas > 0) partes.push(nuevas + (nuevas === 1 ? ' fuente añadida' : ' fuentes añadidas'));
+  if (yaEstaban > 0) partes.push(yaEstaban + ' ya estaban');
+  if (saltadas > 0) partes.push(saltadas + ' necesitan permiso: añádelas una a una arriba');
+  msg.textContent = (partes.length ? partes.join(' · ') : 'No había nada nuevo') +
+    (nuevas > 0 ? '. Pulsa Guardar y acepta en la tele: las configuradas ocupan el sitio de las vacías.' : '.');
+  if (nuevas > 0) area.value = '';
+}
+
+function viewboxCopiar() {
+  var area = document.getElementById('viewboxCodigo');
+  var msg = document.getElementById('viewboxMensaje');
+  var propias = addons.map(function(a) { return a.url; }).filter(function(u) { return !viewboxDeSerie(u); });
+  if (propias.length === 0) {
+    msg.textContent = 'La tele no tiene fuentes configuradas aparte de las de serie.';
+    return;
+  }
+  area.value = 'ViewBox · mis fuentes\n' + propias.join('\n');
+  area.focus();
+  area.select();
+  var copiado = false;
+  try { copiado = document.execCommand('copy'); } catch (e) { copiado = false; }
+  msg.textContent = copiado
+    ? 'Copiadas ' + propias.length + ' fuentes. Pégalas en ViewBox del otro aparato con «Pegar de otro aparato».'
+    : 'Mantén pulsado el texto y elige Copiar; luego pégalo en ViewBox del otro aparato.';
 }
 
 var pendingTrackingAddon = null;
