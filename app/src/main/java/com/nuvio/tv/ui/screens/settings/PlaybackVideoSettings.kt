@@ -155,6 +155,7 @@ internal fun PlaybackVideoSection(
         enabled = enabled,
         onClick = { onUpdate { setCalidadCastellano((settings.calidadCastellano + 1) % 3) } }
     )
+    ViewBoxClavesFilas(enabled = enabled)
 
     // ViewBox: el anime, como en ViewBox para iPhone. El escalador y el suavizado usan MPV.
     SettingsSectionLabel(text = stringResource(R.string.viewbox_anime_label))

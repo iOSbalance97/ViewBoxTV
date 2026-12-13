@@ -31,7 +31,8 @@ internal fun visibleSettingsCategories(
     isWatchPartyAvailable: Boolean = false
 ): List<SettingsCategory> = SettingsCategory.entries.filter { category ->
     when (category) {
-        SettingsCategory.ACCOUNT,
+        // ViewBox: sin cuenta de Nuvio (la configuración se pasa entre aparatos con el código de configuración).
+        SettingsCategory.ACCOUNT -> false
         SettingsCategory.PROFILES -> isPrimaryProfile
         SettingsCategory.WATCH_PARTY -> isWatchPartyAvailable
         SettingsCategory.DEBUG -> isDebugBuild && !isEssentialMode

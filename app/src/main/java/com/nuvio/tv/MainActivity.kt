@@ -810,7 +810,8 @@ open class MainActivity : ComponentActivity() {
                         !onboardingCompletedThisSession
                     ) {
                         startupDestination = StartupDestination.Setup
-                        AuthQrSignInScreen(
+                        // ViewBox: en vez de iniciar sesión en Nuvio, la bienvenida para pegar la configuración.
+                        com.nuvio.tv.ui.screens.account.ViewBoxBienvenidaTv(
                             onBackPress = { finish() },
                             onContinue = {
                                 lifecycleScope.launch {

@@ -210,6 +210,46 @@ class AddonPreferences @Inject constructor(
         }
     }
 
+    // ── ViewBox: código de configuración (pasar fuentes entre aparatos) ──
+
+    /** Las fuentes de un perfil (sin las de serie sin configurar). */
+    suspend fun viewboxFuentesDelPerfil(profileId: Int): List<String> {
+        val defaults = getDefaultAddons()
+        return getCurrentList(store(profileId).data.first())
+            .map(::canonicalizeUrl)
+            .filterNot { url -> defaults.any { it.equals(url, ignoreCase = true) } }
+            .distinctBy { it.lowercase() }
+    }
+
+    /** Añade fuentes a un perfil: cada configurada ocupa el sitio de la vacía de serie del mismo servidor. */
+    suspend fun viewboxAnadirFuentes(profileId: Int, urls: List<String>): Int {
+        fun host(url: String) = url.substringAfter("://").substringBefore('/').lowercase()
+        val defaults = getDefaultAddons()
+        fun deSerie(url: String) = defaults.any { it.equals(url, ignoreCase = true) }
+        var anadidas = 0
+        store(profileId).edit { preferences ->
+            val lista = getCurrentList(preferences).map(::canonicalizeUrl).toMutableList()
+            val states = getCurrentEnabledStates(preferences).toMutableMap()
+            for (nueva in urls.map(::canonicalizeUrl).filterNot(::deSerie)) {
+                if (lista.any { it.equals(nueva, ignoreCase = true) }) continue
+                val vacia = lista.indexOfFirst { deSerie(it) && host(it) == host(nueva) }
+                if (vacia >= 0) {
+                    states.remove(lista[vacia])
+                    lista[vacia] = nueva
+                } else {
+                    lista += nueva
+                }
+                states[nueva] = true
+                anadidas++
+            }
+            if (anadidas > 0) {
+                preferences[orderedUrlsKey] = gson.toJson(lista)
+                preferences[addonEnabledStatesKey] = gson.toJson(states)
+            }
+        }
+        return anadidas
+    }
+
     private fun getCurrentList(preferences: Preferences): List<String> {
         val json = preferences[orderedUrlsKey]
         return if (json != null) {

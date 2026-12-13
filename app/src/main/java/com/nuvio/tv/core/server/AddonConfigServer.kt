@@ -47,8 +47,33 @@ class AddonConfigServer(
             method == Method.GET && uri == "/api/trakt/metadata" -> serveTraktMetadata(session)
             method == Method.GET && uri == "/api/trakt/search" -> serveTraktSearch(session)
             method == Method.GET && uri.startsWith("/api/status/") -> serveChangeStatus(uri)
+            method == Method.GET && uri == "/api/viewbox/configuracion" -> viewboxExportar(session)
+            method == Method.POST && uri == "/api/viewbox/configuracion" -> viewboxImportar(session)
             else -> newFixedLengthResponse(Response.Status.NOT_FOUND, MIME_PLAINTEXT, "Not found")
         }
+    }
+
+    // ViewBox: el código de configuración (perfiles, fuentes, claves y ajustes) desde y hacia el móvil.
+    private fun viewboxExportar(session: IHTTPSession): Response {
+        val traspaso = com.nuvio.tv.core.castellano.ViewBoxTraspaso.instancia
+            ?: return newFixedLengthResponse(Response.Status.SERVICE_UNAVAILABLE, MIME_PLAINTEXT, "")
+        val conFuentes = session.parameters["fuentes"]?.firstOrNull() != "0"
+        val codigo = kotlinx.coroutines.runBlocking { traspaso.codigo(conFuentes) }
+        return newFixedLengthResponse(Response.Status.OK, "text/plain; charset=utf-8", codigo)
+    }
+
+    private fun viewboxImportar(session: IHTTPSession): Response {
+        val traspaso = com.nuvio.tv.core.castellano.ViewBoxTraspaso.instancia
+            ?: return newFixedLengthResponse(Response.Status.SERVICE_UNAVAILABLE, MIME_PLAINTEXT, "")
+        val cuerpo = HashMap<String, String>()
+        session.parseBody(cuerpo)
+        val texto = cuerpo["postData"].orEmpty()
+        val mensaje = runCatching { kotlinx.coroutines.runBlocking { traspaso.importar(texto) } }
+            .getOrElse { "No se pudo aplicar: ${it.message.orEmpty()}" }
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            android.widget.Toast.makeText(context, "ViewBox: $mensaje", android.widget.Toast.LENGTH_LONG).show()
+        }
+        return newFixedLengthResponse(Response.Status.OK, "text/plain; charset=utf-8", mensaje)
     }
 
     private fun serveWebPage(): Response {

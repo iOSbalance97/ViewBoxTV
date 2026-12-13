@@ -75,6 +75,8 @@ import javax.inject.Inject
 
 @HiltViewModel
 class AddonManagerViewModel @Inject constructor(
+    // ViewBox: crea el código de configuración para la página del QR.
+    @Suppress("unused") private val viewboxTraspaso: com.nuvio.tv.core.castellano.ViewBoxTraspaso,
     private val addonRepository: AddonRepository,
     private val layoutPreferenceDataStore: LayoutPreferenceDataStore,
     private val experienceModeDataStore: ExperienceModeDataStore,

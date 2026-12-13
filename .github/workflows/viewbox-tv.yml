@@ -1,20 +1,30 @@
 name: Compilar ViewBox TV
 on:
   workflow_dispatch:
+    inputs:
+      variante:
+        description: "PRIV (con tus claves, al repositorio privado) o PUBLIC (sin claves, a este repositorio)"
+        type: choice
+        options: [PRIV, PUBLIC]
+        default: PRIV
   push:
     branches: [dev]
-# Solo lectura aquí: el APK lleva tus claves y se publica en el repositorio privado ViewBox-privado.
+# Dos versiones: PRIV lleva tus claves y va al repositorio privado ViewBox-privado; PUBLIC va sin claves a este
+# repositorio (cada uno pone las suyas en Ajustes o con un código de configuración). PUBLIC solo se compila a mano.
 permissions:
   contents: read
 concurrency:
-  group: viewbox-tv-${{ github.ref }}
+  group: viewbox-tv-${{ github.ref }}-${{ inputs.variante || 'PRIV' }}
   cancel-in-progress: true
 
 jobs:
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    permissions:
+      contents: write
     env:
+      VARIANTE: ${{ inputs.variante || 'PRIV' }}
       VERSION: 1.0.${{ github.run_number }}
       VERSION_CODE: ${{ github.run_number }}
     steps:
@@ -48,6 +58,11 @@ jobs:
           TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
           TRAKT_CLIENT_SECRET: ${{ secrets.TRAKT_CLIENT_SECRET }}
         run: |
+          echo "Versión: ${VARIANTE}"
+          if [ "${VARIANTE}" = "PUBLIC" ]; then
+            # Sin claves dentro: cada uno pone las suyas en Ajustes o con un código de configuración.
+            TMDB_API_KEY=""; TRAKT_CLIENT_ID=""; TRAKT_CLIENT_SECRET=""
+          fi
           {
             clave=$(cat ~/.viewbox-firma/clave)
             echo "NUVIO_RELEASE_STORE_FILE=$HOME/.viewbox-firma/viewbox.jks"
@@ -85,7 +100,16 @@ jobs:
           grep -E '^e: ' compilacion.log | sort -u | head -60 | sed -E 's#^e: file://[^ ]*/app/#::error::app/#'
           { echo '## Errores de Kotlin'; echo '```'; grep -E '^e: ' compilacion.log | sort -u | head -80; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Publicar en ViewBox-privado
+      - name: Preparar los APK
+        run: |
+          mkdir -p salida
+          for f in app/build/outputs/apk/full/release/*.apk; do
+            nombre=$(basename "$f" | sed -E "s/^app-full-/ViewBoxTV-${VARIANTE}-/; s/-release\\.apk$/.apk/")
+            cp "$f" "salida/$nombre"
+          done
+          ls -la salida
+      - name: Publicar PRIV en ViewBox-privado
+        if: env.VARIANTE == 'PRIV'
         env:
           GH_TOKEN: ${{ secrets.VIEWBOX_PRIVADO_TOKEN }}
         run: |
@@ -93,14 +117,17 @@ jobs:
             echo "::error::Falta el secreto VIEWBOX_PRIVADO_TOKEN en ViewBoxTV (el mismo token que usa BalooTV)."
             exit 1
           fi
-          mkdir -p salida
-          for f in app/build/outputs/apk/full/release/*.apk; do
-            nombre=$(basename "$f" | sed -E 's/^app-full-/ViewBoxTV-/; s/-release\.apk$/.apk/')
-            cp "$f" "salida/$nombre"
-          done
-          ls -la salida
           gh release create "tv-$VERSION" salida/*.apk \
             --repo iOSbalance97/ViewBox-privado \
-            --title "ViewBox TV $VERSION" \
-            --notes "Instala **ViewBoxTV-universal.apk** en la tele (o el de tu arquitectura: arm64-v8a o armeabi-v7a). $(git log -1 --pretty=%s)" \
+            --title "ViewBox TV PRIV $VERSION" \
+            --notes "Versión PRIV (con tus claves). Instala **ViewBoxTV-PRIV-universal.apk** en la tele. $(git log -1 --pretty=%s)" \
             --latest=false
+      - name: Publicar PUBLIC en este repositorio
+        if: env.VARIANTE == 'PUBLIC'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "tv-public-$VERSION" salida/*.apk \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "ViewBox TV PUBLIC $VERSION" \
+            --notes "Versión PUBLIC: sin claves dentro. Al empezar, pega un código de configuración desde el móvil o pon tus claves de TMDB y Trakt en Ajustes → Reproducción. Instala **ViewBoxTV-PUBLIC-universal.apk**."

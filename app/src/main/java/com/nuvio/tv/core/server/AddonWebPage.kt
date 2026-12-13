@@ -87,11 +87,14 @@ ${tabButtons}
       </div>
       <div class="add-error" id="addError"></div>
       <div class="viewbox-traspaso" style="margin-top:1.25rem">
-        <label>Pasar fuentes de otro aparato (ViewBox)</label>
-        <textarea id="viewboxCodigo" rows="4" placeholder="Pega aquí lo que copiaste con «Copiar mis fuentes» en ViewBox del iPhone" autocapitalize="off" spellcheck="false" style="width:100%;box-sizing:border-box;background:transparent;border:1px solid rgba(255,255,255,0.12);border-radius:16px;padding:0.75rem 1rem;color:#fff;font-family:inherit;font-size:0.85rem;resize:vertical"></textarea>
+        <label>Pasar la configuración de otro aparato (ViewBox)</label>
+        <textarea id="viewboxCodigo" rows="4" placeholder="Pega aquí lo que copiaste con «Copiar mi configuración» en ViewBox del iPhone" autocapitalize="off" spellcheck="false" style="width:100%;box-sizing:border-box;background:transparent;border:1px solid rgba(255,255,255,0.12);border-radius:16px;padding:0.75rem 1rem;color:#fff;font-family:inherit;font-size:0.85rem;resize:vertical"></textarea>
         <div class="add-row" style="margin-top:0.5rem">
-          <button class="btn" id="viewboxPegarBtn" onclick="viewboxPegar()" style="flex:1">Añadir las pegadas</button>
-          <button class="btn" onclick="viewboxCopiar()" style="flex:1">Copiar las de la tele</button>
+          <button class="btn" id="viewboxPegarBtn" onclick="viewboxPegar()" style="flex:1">Aplicar en la tele</button>
+        </div>
+        <div class="add-row" style="margin-top:0.5rem">
+          <button class="btn" onclick="viewboxCopiar(true)" style="flex:1">Copiar la de la tele</button>
+          <button class="btn" onclick="viewboxCopiar(false)" style="flex:1">Copiar sin fuentes</button>
         </div>
         <div id="viewboxMensaje" style="margin-top:0.5rem;font-size:0.85rem;opacity:0.85"></div>
       </div>
@@ -2050,6 +2053,20 @@ async function viewboxPegar() {
   var area = document.getElementById('viewboxCodigo');
   var msg = document.getElementById('viewboxMensaje');
   var btn = document.getElementById('viewboxPegarBtn');
+  // Código completo (perfiles, fuentes, claves y ajustes): lo aplica la tele directamente.
+  if (area.value.indexOf('VBX1:') >= 0) {
+    btn.disabled = true;
+    msg.textContent = 'Aplicando en la tele…';
+    try {
+      var r = await fetchWithTimeout('/api/viewbox/configuracion', { method: 'POST', headers: { 'Content-Type': 'text/plain; charset=utf-8' }, body: area.value }, 60000);
+      msg.textContent = await r.text();
+      if (r.ok) { area.value = ''; await loadState(); }
+    } catch (e) {
+      msg.textContent = 'No se pudo enviar a la tele. Comprueba que sigue abierta la pantalla del QR.';
+    }
+    btn.disabled = false;
+    return;
+  }
   var encontrados = area.value.match(/(?:https?|stremio):\/\/[^\s"'<>]+/gi) || [];
   var nuevas = 0, yaEstaban = 0, saltadas = 0;
   btn.disabled = true;
@@ -2085,22 +2102,24 @@ async function viewboxPegar() {
   if (nuevas > 0) area.value = '';
 }
 
-function viewboxCopiar() {
+async function viewboxCopiar(conFuentes) {
   var area = document.getElementById('viewboxCodigo');
   var msg = document.getElementById('viewboxMensaje');
-  var propias = addons.map(function(a) { return a.url; }).filter(function(u) { return !viewboxDeSerie(u); });
-  if (propias.length === 0) {
-    msg.textContent = 'La tele no tiene fuentes configuradas aparte de las de serie.';
+  try {
+    var r = await fetchWithTimeout('/api/viewbox/configuracion?fuentes=' + (conFuentes ? '1' : '0'), {}, 15000);
+    if (!r.ok) throw new Error('estado ' + r.status);
+    area.value = await r.text();
+  } catch (e) {
+    msg.textContent = 'No se pudo leer la configuración de la tele.';
     return;
   }
-  area.value = 'ViewBox · mis fuentes\n' + propias.join('\n');
   area.focus();
   area.select();
   var copiado = false;
   try { copiado = document.execCommand('copy'); } catch (e) { copiado = false; }
-  msg.textContent = copiado
-    ? 'Copiadas ' + propias.length + ' fuentes. Pégalas en ViewBox del otro aparato con «Pegar de otro aparato».'
-    : 'Mantén pulsado el texto y elige Copiar; luego pégalo en ViewBox del otro aparato.';
+  msg.textContent = (copiado ? 'Copiada. ' : 'Mantén pulsado el texto y elige Copiar. ') +
+    'Pégala en ViewBox del otro aparato con «Pegar configuración».' +
+    (conFuentes ? '' : ' Va sin fuentes: no lleva tu cuenta de debrid.');
 }
 
 var pendingTrackingAddon = null;

@@ -249,7 +249,7 @@ object NetworkModule {
             val newRequest = request.newBuilder()
                 .header("Content-Type", "application/json")
                 .header("User-Agent", "Nuvio/$version")
-                .header("trakt-api-key", BuildConfig.TRAKT_CLIENT_ID)
+                .header("trakt-api-key", com.nuvio.tv.core.castellano.ViewBoxClaves.traktClientId())
                 .header("trakt-api-version", "2")
                 .build()
 

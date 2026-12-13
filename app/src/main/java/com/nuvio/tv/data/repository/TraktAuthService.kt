@@ -120,10 +120,10 @@ class TraktAuthService @Inject constructor(
     // ViewBox: desde octubre de 2026 las aplicaciones de Trakt nuevas no tienen secreto (PKCE). Basta con el Client ID:
     // el código en pantalla va con un reto PKCE y el secreto solo se envía si la aplicación lo tiene.
     fun hasRequiredCredentials(): Boolean {
-        return BuildConfig.TRAKT_CLIENT_ID.isNotBlank()
+        return com.nuvio.tv.core.castellano.ViewBoxClaves.traktClientId().isNotBlank()
     }
 
-    private val secreto: String? get() = BuildConfig.TRAKT_CLIENT_SECRET.takeIf { it.isNotBlank() }
+    private val secreto: String? get() = com.nuvio.tv.core.castellano.ViewBoxClaves.traktSecreto().takeIf { it.isNotBlank() }
 
     private fun nuevoVerificadorPkce(): String {
         val bytes = ByteArray(48)
@@ -178,7 +178,7 @@ class TraktAuthService @Inject constructor(
         suspend fun requestOnce(): Response<TraktDeviceCodeResponseDto> =
             traktApi.requestDeviceCode(
                 TraktDeviceCodeRequestDto(
-                    clientId = BuildConfig.TRAKT_CLIENT_ID,
+                    clientId = com.nuvio.tv.core.castellano.ViewBoxClaves.traktClientId(),
                     codeChallenge = verificador?.let(::retoPkce),
                     codeChallengeMethod = verificador?.let { "S256" }
                 )
@@ -242,7 +242,7 @@ class TraktAuthService @Inject constructor(
             traktApi.requestDeviceToken(
                 TraktDeviceTokenRequestDto(
                     code = deviceCode,
-                    clientId = BuildConfig.TRAKT_CLIENT_ID,
+                    clientId = com.nuvio.tv.core.castellano.ViewBoxClaves.traktClientId(),
                     clientSecret = secreto,
                     codeVerifier = verificador
                 )
@@ -306,7 +306,7 @@ class TraktAuthService @Inject constructor(
                 traktApi.refreshToken(
                     TraktRefreshTokenRequestDto(
                         refreshToken = refreshToken,
-                        clientId = BuildConfig.TRAKT_CLIENT_ID,
+                        clientId = com.nuvio.tv.core.castellano.ViewBoxClaves.traktClientId(),
                         clientSecret = secreto,
                         redirectUri = traktRedirectUri()
                     )
@@ -344,7 +344,7 @@ class TraktAuthService @Inject constructor(
                     traktApi.revokeToken(
                         TraktRevokeRequestDto(
                             token = accessToken,
-                            clientId = BuildConfig.TRAKT_CLIENT_ID,
+                            clientId = com.nuvio.tv.core.castellano.ViewBoxClaves.traktClientId(),
                             clientSecret = secreto
                         )
                     )
