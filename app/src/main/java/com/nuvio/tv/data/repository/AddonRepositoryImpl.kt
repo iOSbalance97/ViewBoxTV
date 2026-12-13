@@ -148,6 +148,8 @@ class AddonRepositoryImpl(
 
     init {
         syncScope.launch { loadManifestCacheFromDisk() }
+        // ViewBox: AIOStreams y AnimeSub+ también en las instalaciones de antes.
+        syncScope.launch { runCatching { preferences.anadirFuentesViewBox() } }
         syncScope.launch {
             observeInstalledAddonsSource().collect { emission ->
                 _installedAddons.value = emission.addons

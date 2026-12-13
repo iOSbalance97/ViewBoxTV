@@ -285,6 +285,8 @@ class PlayerRuntimeController(
     internal var sourceFallbackAttempts = sourcesTriedBeforePlayback?.attempts ?: 0
     internal val sourceFallbackTriedKeys = sourcesTriedBeforePlayback?.keys.orEmpty().toMutableSet()
     internal var sourceFallbackJob: Job? = null
+    /** ViewBox: el último enlace al que ya se le comprobó la duración. */
+    internal var enlaceCastellanoComprobado: String? = null
     internal var sourceStartupTimeoutJob: Job? = null
 
     fun getCurrentStreamUrl(): String = currentStreamUrl

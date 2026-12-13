@@ -237,6 +237,7 @@ class PlaybackSettingsViewModel @Inject constructor(
     suspend fun setAnimeScopeAllMedia(enabled: Boolean) = playerSettingsDataStore.setAnimeScopeAllMedia(enabled)
     suspend fun setAnimeMotionSmoothing(enabled: Boolean) = playerSettingsDataStore.setAnimeMotionSmoothing(enabled)
     suspend fun setAnimeEnCastellano(enabled: Boolean) = playerSettingsDataStore.setAnimeEnCastellano(enabled)
+    suspend fun setCalidadCastellano(nivel: Int) = playerSettingsDataStore.setCalidadCastellano(nivel)
 
 
     suspend fun setDv5ToDv81Enabled(enabled: Boolean) {

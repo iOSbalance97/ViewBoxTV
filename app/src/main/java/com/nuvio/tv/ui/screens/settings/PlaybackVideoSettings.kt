@@ -146,6 +146,16 @@ internal fun PlaybackVideoSection(
         )
     }
 
+    // ViewBox: la calidad que se elige sola en castellano, como en ViewBox para iPhone.
+    SettingsSectionLabel(text = stringResource(R.string.viewbox_calidad_label))
+    SettingsActionRow(
+        title = stringResource(R.string.viewbox_calidad_title),
+        subtitle = viewBoxCalidadDescripcion(settings.calidadCastellano),
+        value = viewBoxCalidadEtiqueta(settings.calidadCastellano),
+        enabled = enabled,
+        onClick = { onUpdate { setCalidadCastellano((settings.calidadCastellano + 1) % 3) } }
+    )
+
     // ViewBox: el anime, como en ViewBox para iPhone. El escalador y el suavizado usan MPV.
     SettingsSectionLabel(text = stringResource(R.string.viewbox_anime_label))
     SettingsToggleRow(
@@ -485,6 +495,20 @@ private fun MpvHardwareDecodeModeDialog(
         width = 460.dp,
         maxHeight = 360.dp
     )
+}
+
+@Composable
+internal fun viewBoxCalidadEtiqueta(nivel: Int): String = when (nivel) {
+    0 -> stringResource(R.string.viewbox_calidad_maxima)
+    2 -> stringResource(R.string.viewbox_calidad_ligera)
+    else -> stringResource(R.string.viewbox_calidad_equilibrada)
+}
+
+@Composable
+internal fun viewBoxCalidadDescripcion(nivel: Int): String = when (nivel) {
+    0 -> stringResource(R.string.viewbox_calidad_maxima_desc)
+    2 -> stringResource(R.string.viewbox_calidad_ligera_desc)
+    else -> stringResource(R.string.viewbox_calidad_equilibrada_desc)
 }
 
 @Composable

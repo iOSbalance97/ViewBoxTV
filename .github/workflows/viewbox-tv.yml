@@ -3,8 +3,9 @@ on:
   workflow_dispatch:
   push:
     branches: [dev]
+# Solo lectura aquí: el APK lleva tus claves y se publica en el repositorio privado ViewBox-privado.
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: viewbox-tv-${{ github.ref }}
   cancel-in-progress: true
@@ -61,6 +62,8 @@ jobs:
             echo "DOVI_ENABLE_REAL_LINK=true"
             echo "DOVI_LIBDOVI_PREBUILT_ROOT=DV7/libdovi"
           } > local.properties
+          echo "Clave de TMDB: $([ -n "$TMDB_API_KEY" ] && echo sí || echo no)"
+          echo "Clave de Trakt: $([ -n "$TRAKT_CLIENT_ID" ] && echo sí || echo no)"
           touch local.dev.properties
           mkdir -p ~/.gradle
           {
@@ -82,18 +85,22 @@ jobs:
           grep -E '^e: ' compilacion.log | sort -u | head -60 | sed -E 's#^e: file://[^ ]*/app/#::error::app/#'
           { echo '## Errores de Kotlin'; echo '```'; grep -E '^e: ' compilacion.log | sort -u | head -80; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Publicar en Releases
+      - name: Publicar en ViewBox-privado
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.VIEWBOX_PRIVADO_TOKEN }}
         run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Falta el secreto VIEWBOX_PRIVADO_TOKEN en ViewBoxTV (el mismo token que usa BalooTV)."
+            exit 1
+          fi
           mkdir -p salida
           for f in app/build/outputs/apk/full/release/*.apk; do
             nombre=$(basename "$f" | sed -E 's/^app-full-/ViewBoxTV-/; s/-release\.apk$/.apk/')
             cp "$f" "salida/$nombre"
           done
           ls -la salida
-          gh release create "v$VERSION" salida/*.apk \
-            --target "$GITHUB_SHA" \
+          gh release create "tv-$VERSION" salida/*.apk \
+            --repo iOSbalance97/ViewBox-privado \
             --title "ViewBox TV $VERSION" \
             --notes "Instala **ViewBoxTV-universal.apk** en la tele (o el de tu arquitectura: arm64-v8a o armeabi-v7a). $(git log -1 --pretty=%s)" \
-            --latest
+            --latest=false

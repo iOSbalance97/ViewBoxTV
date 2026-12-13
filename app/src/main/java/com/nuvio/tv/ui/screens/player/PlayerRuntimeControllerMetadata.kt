@@ -357,6 +357,8 @@ internal fun PlayerRuntimeController.resetPostPlayOverlayState(clearEpisode: Boo
 internal fun PlayerRuntimeController.evaluatePostPlayOverlayVisibility(positionMs: Long, durationMs: Long) {
     if (_playbackTimeline.value.isLive) return
     if (!hasRenderedFirstFrame) return
+    // ViewBox: un vídeo de aviso o algo que dura lo que no es, elegido solo, salta al siguiente enlace.
+    comprobarEnlaceCastellano(durationMs)
     // Short debrid/error clips must never arm next-episode auto-play (see #2819).
     // Prefer the largest known duration; the per-poll value can drop transiently.
     val effectiveDurationEarly = maxOf(durationMs, lastKnownDuration)

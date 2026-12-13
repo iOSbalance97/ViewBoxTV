@@ -108,6 +108,7 @@ class StreamScreenViewModel @Inject constructor(
     private val usenetSourceSettings: com.nuvio.tv.core.usenet.UsenetSourceSettings,
     private val serverStreams: ServerStreams,
     private val serverPlayback: ServerPlayback,
+    @Suppress("unused") private val castellanoTmdb: com.nuvio.tv.core.castellano.CastellanoTmdb,
     party: com.nuvio.tv.core.party.PartyRepository,
     profileManager: com.nuvio.tv.core.profile.ProfileManager,
     savedStateHandle: SavedStateHandle
@@ -448,6 +449,7 @@ class StreamScreenViewModel @Inject constructor(
             )
             contentId?.let { com.nuvio.tv.core.castellano.Castellano.animePorId[it] = esAnime }
             com.nuvio.tv.core.castellano.Castellano.preparar(
+                videoId = videoId,
                 season = season,
                 episode = episode,
                 year = _uiState.value.year ?: year,

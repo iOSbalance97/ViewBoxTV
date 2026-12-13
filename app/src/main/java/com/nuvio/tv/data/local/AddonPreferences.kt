@@ -48,6 +48,7 @@ class AddonPreferences @Inject constructor(
     private val legacyUrlsKey = stringSetPreferencesKey("installed_addon_urls")
     private val userSetNamesKey = stringPreferencesKey("addon_user_set_names")
     private val addonEnabledStatesKey = stringPreferencesKey("installed_addon_enabled_states")
+    private val viewboxFuentesKey = androidx.datastore.preferences.core.booleanPreferencesKey("viewbox_fuentes_v2")
     private val manifestSuffix = "/manifest.json"
 
     private fun canonicalizeUrl(url: String): String {
@@ -103,8 +104,20 @@ class AddonPreferences @Inject constructor(
             val current = getCurrentList(preferences)
             val normalizedUrl = canonicalizeUrl(url)
             if (current.any { canonicalizeUrl(it).equals(normalizedUrl, ignoreCase = true) }) return@edit
-            preferences[orderedUrlsKey] = gson.toJson(current + normalizedUrl)
+            // ViewBox: la misma fuente de serie ya configurada (con tu cuenta) ocupa el sitio de la vacía.
+            val host = normalizedUrl.substringAfter("://").substringBefore('/').lowercase()
+            val sitio = current.indexOfFirst { instalada ->
+                getDefaultAddons().any { it.equals(canonicalizeUrl(instalada), ignoreCase = true) } &&
+                    canonicalizeUrl(instalada).substringAfter("://").substringBefore('/').lowercase() == host
+            }
             val states = getCurrentEnabledStates(preferences).toMutableMap()
+            if (sitio >= 0) {
+                val vacia = canonicalizeUrl(current[sitio])
+                preferences[orderedUrlsKey] = gson.toJson(current.toMutableList().also { it[sitio] = normalizedUrl })
+                states.remove(vacia)
+            } else {
+                preferences[orderedUrlsKey] = gson.toJson(current + normalizedUrl)
+            }
             states[normalizedUrl] = true
             preferences[addonEnabledStatesKey] = gson.toJson(states)
             changed = true
@@ -238,8 +251,41 @@ class AddonPreferences @Inject constructor(
         }
     }
 
-    private fun getDefaultAddons(): Set<String> = setOf(
-        "https://v3-cinemeta.strem.io",
+    // ViewBox: las mismas fuentes de serie que ViewBox para iPhone, sin claves (cada uno pone su cuenta de debrid en
+    // Torrentio, PeLis y AIOStreams con «Configurar»).
+    private fun getDefaultAddons(): Set<String> = linkedSetOf(
+        "https://catalog.nuvio.tv",
+        "https://pelis-addon.com",
+        "https://torrentio.strem.fun",
+        VIEWBOX_AIOSTREAMS,
+        "https://animesub.duckdns.org",
         "https://opensubtitles-v3.strem.io"
     )
+
+    /**
+     * ViewBox: a una lista que ya existía (de antes de que vinieran de serie) se le añaden una vez AIOStreams y
+     * AnimeSub+, salvo que ya tenga una de esas fuentes. Si después se quitan, no vuelven.
+     */
+    suspend fun anadirFuentesViewBox() {
+        val active = profileManager.activeProfile
+        if (active != null && !active.isPrimary && active.usesPrimaryAddons) return
+        store().edit { preferences ->
+            if (preferences[viewboxFuentesKey] == true) return@edit
+            preferences[viewboxFuentesKey] = true
+            val json = preferences[orderedUrlsKey] ?: return@edit
+            val current = parseUrlList(json)
+            val nuevas = listOf(
+                "aiostreams" to VIEWBOX_AIOSTREAMS,
+                "animesub" to "https://animesub.duckdns.org",
+            ).filter { (marca, _) -> current.none { it.contains(marca, ignoreCase = true) } }.map { it.second }
+            if (nuevas.isEmpty()) return@edit
+            preferences[orderedUrlsKey] = gson.toJson(current + nuevas)
+            val states = getCurrentEnabledStates(preferences).toMutableMap()
+            nuevas.forEach { states[it] = true }
+            preferences[addonEnabledStatesKey] = gson.toJson(states)
+        }
+    }
 }
+
+/** AIOStreams en la instancia gratuita de ElfHosted, sin configurar: «Configurar» abre su web y cada uno pone su cuenta. */
+internal const val VIEWBOX_AIOSTREAMS = "https://aiostreams.elfhosted.com/stremio"

@@ -282,7 +282,7 @@ internal fun PlayerRuntimeController.initializePlayer(
             val esAnime = contentId?.let { com.nuvio.tv.core.castellano.Castellano.animePorId[it] }
                 ?: com.nuvio.tv.core.castellano.AnimeShaders.esAnime(metaGenres, contentLanguage, metaCountry, contentId, contentType)
             com.nuvio.tv.core.castellano.Castellano.configurar(playerSettings)
-            com.nuvio.tv.core.castellano.Castellano.preparar(currentSeason, currentEpisode, null, esAnime)
+            com.nuvio.tv.core.castellano.Castellano.preparar(currentVideoId, currentSeason, currentEpisode, null, esAnime)
             // El escalador y el suavizado de anime solo con MPV, y solo si están activados (por defecto, no).
             if (prepararAnimeAlEmpezar(playerSettings, esAnime) && overrideInternalPlayerEngine == null) {
                 effectiveInternalPlayerEngine = InternalPlayerEngine.MVP_PLAYER

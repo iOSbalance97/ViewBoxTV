@@ -75,10 +75,15 @@ internal fun PlayerRuntimeController.showErrorUnlessSourceFallback(errorMessage:
  *
  * Returns `true` when a fallback was started and the error must not be shown yet.
  */
-internal fun PlayerRuntimeController.tryFallbackToNextSourceAfterError(errorMessage: String): Boolean {
+internal fun PlayerRuntimeController.tryFallbackToNextSourceAfterError(
+    errorMessage: String,
+    // ViewBox: también con la reproducción ya empezada (un vídeo de aviso, o algo que dura lo que no es). Si no hay otro
+    // enlace, se sigue con el que hay en vez de mostrar un error.
+    aunqueYaHayaEmpezado: Boolean = false,
+): Boolean {
     if (sourceFallbackJob?.isActive == true) return true
     if (!streamAutoPlayFallbackActive || autoSwitchInternalPlayerOnErrorEnabled) return false
-    if (hasRenderedFirstFrame && !tunneledFirstFrameAssumed) return false
+    if (!aunqueYaHayaEmpezado && hasRenderedFirstFrame && !tunneledFirstFrameAssumed) return false
     val failedUrl = currentStreamUrl
     if (failedUrl.isBlank() || failedUrl != autoSelectedSourceUrl) return false
     if (sourceFallbackAttempts >= streamAutoPlayFallbackMaxSources) {
@@ -96,7 +101,7 @@ internal fun PlayerRuntimeController.tryFallbackToNextSourceAfterError(errorMess
     val episode = currentEpisode
 
     sourceFallbackJob = scope.launch {
-        showRecoveryOverlay()
+        if (!aunqueYaHayaEmpezado) showRecoveryOverlay()
         // Joins the shared source search, so results the stream screen already found are reused.
         loadSourceStreams(forceRefresh = false)
         val settings = playerSettingsDataStore.playerSettings.first()
@@ -105,6 +110,14 @@ internal fun PlayerRuntimeController.tryFallbackToNextSourceAfterError(errorMess
         var polls = 0
         while (sourceFallbackAttempts < streamAutoPlayFallbackMaxSources) {
             val sources = _uiState.value
+            // ViewBox: en castellano se elige con todas las fuentes, no con la primera que responde.
+            if (settings.streamAutoPlayMode == com.nuvio.tv.data.local.StreamAutoPlayMode.CASTELLANO &&
+                sources.isLoadingSourceStreams && polls < SOURCE_FALLBACK_POLL_COUNT
+            ) {
+                delay(SOURCE_FALLBACK_POLL_INTERVAL_MS)
+                polls++
+                continue
+            }
             val next = nextSourceFallbackCandidate(
                 streams = sources.sourceAllStreams,
                 settings = settings,
@@ -141,6 +154,8 @@ internal fun PlayerRuntimeController.tryFallbackToNextSourceAfterError(errorMess
             return@launch
         }
 
+        // ViewBox: no hay otro enlace que valga; el que suena se queda.
+        if (aunqueYaHayaEmpezado) return@launch
         // The last source that failed may have been saved for reuse.
         streamCacheKey?.let { streamLinkCacheDataStore.remove(it) }
         _uiState.update {

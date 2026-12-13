@@ -58,15 +58,15 @@ object ValidadorTitulo {
     fun comprobar(c: Candidato, p: Peticion): Confirmacion {
         val palabras = comoPalabras(c.texto)
         if (EXTRA.containsMatchIn(palabras) || COMPRIMIDO.containsMatchIn(c.texto.lowercase())) return Confirmacion.DESCARTADO
-        // Sin títulos de TMDB (ViewBox busca por IMDb, como los addons): lo que no se contradice vale.
-        val sinTitulos = p.titulos == TitulosTmdb()
-        val titulo = titulo(c.texto, palabras, p.titulos).let { if (sinTitulos && it == Titulo.AUSENTE) Titulo.NOMBRADO else it }
+        // ViewBox: las fuentes ya buscan por el id del título, así que lo que no lo contradice vale. El título y el año
+        // sirven para descartar lo que es otra cosa (otra entrega, otro año, otra serie con el mismo nombre).
+        val titulo = titulo(c.texto, palabras, p.titulos).let { if (it == Titulo.AUSENTE) Titulo.NOMBRADO else it }
         if (titulo == Titulo.OTRO) return Confirmacion.DESCARTADO
         if (p.temporada != null) {
             return when (episodio(c.normalizado, p.temporada, p.episodio)) {
                 Marca.OTRA -> Confirmacion.DESCARTADO
                 Marca.COINCIDE -> if (titulo == Titulo.NOMBRADO) Confirmacion.CONFIRMADO else Confirmacion.SIN_CONFIRMAR
-                Marca.NINGUNA -> if (sinTitulos) Confirmacion.CONFIRMADO else Confirmacion.SIN_CONFIRMAR
+                Marca.NINGUNA -> Confirmacion.CONFIRMADO
             }
         }
         // "El cartógrafo 1x07" cuando se pide la película El cartógrafo y la niebla.
@@ -107,6 +107,10 @@ object ValidadorTitulo {
         if (bases.any { " $palabras ".contains(" $it ") }) return Titulo.OTRO
         // El título solo aparece seguido de otro número de entrega ("Centurión III" cuando se pide Centurión).
         if (variantes.any { " $palabras ".contains(" $it ") }) return Titulo.OTRO
+        // Escrito junto o separado de otra forma ("Spiderman" por «Spider-Man»): no se sabe, pero no es otra cosa.
+        // Si fuera otra entrega con su año («Spiderman.3.2007»), lo descarta el año.
+        val junto = palabras.replace(" ", "")
+        if (conocidos.any { it.replace(" ", "").length >= 4 && junto.contains(it.replace(" ", "")) }) return Titulo.AUSENTE
         // Sin ningún título conocido: es otra cosa si el texto lleva su propio título con año; si no, no se sabe.
         return if (ANIO.containsMatchIn(normalizar(texto))) Titulo.OTRO else Titulo.AUSENTE
     }

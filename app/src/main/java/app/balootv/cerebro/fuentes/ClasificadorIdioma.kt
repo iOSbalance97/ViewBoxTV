@@ -22,7 +22,8 @@ object ClasificadorIdioma {
     private val PLATAFORMA = Regex("""\bweb\b|web-?dl|webrip|webmux|dlmux|\b(amzn|nf|dsnp|hmax|atvp|cr)\b""")
     // Listas de subtítulos ("Sub (Rus Eng Esp)", "💬 🇪🇸 🇬🇧"): sus idiomas no son los del audio.
     // También "[Multi Sub] [EN|FR|ESP]": la lista puede ir en otro corchete justo después.
-    private val SUBTITULOS = Regex("""\b(multi ?)?(subs?|subtitles|subtitulos|subtitulado)\b[)\]]?\s*[(\[][^)\]]*[)\]]|💬[^/\n|]*|$SUB_SIN_CORCHETES""")
+    // Y "[Multiple Subtitle] [ENG][POR-BR][SPA-LA][SPA]" (Erai-raws): todos los códigos de idioma seguidos son subtítulos.
+    private val SUBTITULOS = Regex("""\b(multi(?:ple)? ?)?(subs?|subtitles?|subtitulos|subtitulado)\b[)\]]?\s*[(\[][^)\]]*[)\]](?:\s*[(\[][a-z]{2,3}(?:-[a-z]{2})?[)\]])*|💬[^/\n|]*|$SUB_SIN_CORCHETES""")
     // "Sub Rus Eng Spa Fra" (sitios rusos), sin paréntesis: la lista de lenguas que sigue a "Sub" es de subtítulos.
     private const val SUB_SIN_CORCHETES =
         """\bsubs?\b(?:[ ,/+]+(?:rus|eng|spa|esp|fra|fre|ger|deu|ita|por|ukr|pol|chi|jpn|kor|ara|heb|tur|dut|nld|cze|hun|swe|nor|dan|fin|gre|rum|bul|hrv|srp|tha|vie|ind|hin)\b)+"""

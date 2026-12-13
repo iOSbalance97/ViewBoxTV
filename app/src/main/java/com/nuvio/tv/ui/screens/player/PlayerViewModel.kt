@@ -52,6 +52,8 @@ import javax.inject.Inject
 @HiltViewModel
 class PlayerViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
+    // ViewBox: crea la conexión del motor del castellano con TMDB aunque se entre directo al reproductor.
+    @Suppress("unused") private val castellanoTmdb: com.nuvio.tv.core.castellano.CastellanoTmdb,
     private val watchProgressRepository: WatchProgressRepository,
     private val metaRepository: MetaRepository,
     private val streamRepository: StreamRepository,

@@ -390,6 +390,8 @@ data class PlayerSettings(
     val animeMotionSmoothing: Boolean = false,
     /** ViewBox: el anime en castellano si lo hay; si no, en japonés con subtítulos. */
     val animeEnCastellano: Boolean = true,
+    /** ViewBox: calidad en castellano: 0 máxima, 1 equilibrada (por defecto en la tele), 2 ligera. */
+    val calidadCastellano: Int = 1,
     val mpvHardwareDecodeMode: MpvHardwareDecodeMode = MpvHardwareDecodeMode.HARDWARE_DIRECT,
     // Display settings
     val frameRateMatchingMode: FrameRateMatchingMode = FrameRateMatchingMode.OFF,
@@ -750,6 +752,7 @@ class PlayerSettingsDataStore @Inject constructor(
     private val animeScopeAllMediaKey = booleanPreferencesKey("viewbox_anime_scope_all_media")
     private val animeMotionSmoothingKey = booleanPreferencesKey("viewbox_anime_motion_smoothing")
     private val animeEnCastellanoKey = booleanPreferencesKey("viewbox_anime_en_castellano")
+    private val calidadCastellanoKey = intPreferencesKey("viewbox_calidad_castellano")
     private val mpvHardwareDecodeModeKey = stringPreferencesKey("mpv_hardware_decode_mode")
     private val frameRateMatchingKey = booleanPreferencesKey("frame_rate_matching")
     private val frameRateMatchingModeKey = stringPreferencesKey("frame_rate_matching_mode")
@@ -1174,6 +1177,7 @@ class PlayerSettingsDataStore @Inject constructor(
                 animeScopeAllMedia = prefs[animeScopeAllMediaKey] ?: false,
                 animeMotionSmoothing = prefs[animeMotionSmoothingKey] ?: false,
                 animeEnCastellano = prefs[animeEnCastellanoKey] ?: true,
+                calidadCastellano = (prefs[calidadCastellanoKey] ?: 1).coerceIn(0, 2),
                 mpvHardwareDecodeMode = parseMpvHardwareDecodeMode(prefs[mpvHardwareDecodeModeKey]),
                 frameRateMatchingMode = prefs[frameRateMatchingModeKey]?.let {
                     runCatching { FrameRateMatchingMode.valueOf(it) }.getOrNull()
@@ -1880,6 +1884,10 @@ class PlayerSettingsDataStore @Inject constructor(
 
     suspend fun setAnimeEnCastellano(enabled: Boolean) {
         store().edit { prefs -> prefs[animeEnCastellanoKey] = enabled }
+    }
+
+    suspend fun setCalidadCastellano(nivel: Int) {
+        store().edit { prefs -> prefs[calidadCastellanoKey] = nivel.coerceIn(0, 2) }
     }
 
     /**
