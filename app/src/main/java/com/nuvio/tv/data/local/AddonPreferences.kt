@@ -154,7 +154,7 @@ class AddonPreferences @Inject constructor(
             if (active != null && !active.isPrimary && active.usesPrimaryAddons) return false
         var changed = false
         store().edit { preferences ->
-            val orderedUrls = urls.map(::canonicalizeUrl)
+            val orderedUrls = sinVaciasDuplicadas(urls.map(::canonicalizeUrl))
             val currentUrls = getCurrentList(preferences).map(::canonicalizeUrl)
             if (orderedUrls == currentUrls) return@edit
             preferences[orderedUrlsKey] = gson.toJson(orderedUrls)
@@ -165,6 +165,24 @@ class AddonPreferences @Inject constructor(
             changed = true
         }
         return changed
+    }
+
+    /**
+     * ViewBox: si la lista trae una fuente de serie sin configurar y la misma fuente configurada (mismo servidor), la
+     * configurada ocupa el sitio de la vacía y la vacía se quita. Pasa al añadir fuentes desde el móvil con el QR.
+     */
+    private fun sinVaciasDuplicadas(urls: List<String>): List<String> {
+        fun host(url: String) = url.substringAfter("://").substringBefore('/').lowercase()
+        val defaults = getDefaultAddons()
+        val resultado = urls.toMutableList()
+        urls.filter { url -> defaults.any { it.equals(url, ignoreCase = true) } }.forEach { vacia ->
+            val configurada = resultado.firstOrNull { !it.equals(vacia, ignoreCase = true) && host(it) == host(vacia) }
+                ?: return@forEach
+            val sitio = resultado.indexOfFirst { it.equals(vacia, ignoreCase = true) }
+            resultado.remove(configurada)
+            resultado[resultado.indexOfFirst { it.equals(vacia, ignoreCase = true) }.takeIf { it >= 0 } ?: sitio] = configurada
+        }
+        return resultado.distinct()
     }
 
     suspend fun setAddonEnabled(url: String, enabled: Boolean): Boolean {
