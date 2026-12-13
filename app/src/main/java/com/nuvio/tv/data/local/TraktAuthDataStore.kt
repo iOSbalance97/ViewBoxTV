@@ -64,6 +64,8 @@ class TraktAuthDataStore @Inject constructor(
     private val userSlugKey = stringPreferencesKey("user_slug")
 
     private val deviceCodeKey = stringPreferencesKey("device_code")
+
+    private val pkceVerifierKey = stringPreferencesKey("viewbox_trakt_pkce_verifier")
     private val userCodeKey = stringPreferencesKey("user_code")
     private val verificationUrlKey = stringPreferencesKey("verification_url")
     private val expiresAtKey = longPreferencesKey("expires_at")
@@ -142,9 +144,13 @@ class TraktAuthDataStore @Inject constructor(
         }
     }
 
-    suspend fun saveDeviceFlow(data: TraktDeviceCodeResponseDto) {
+    /** ViewBox: el verificador PKCE del código en pantalla, para las aplicaciones de Trakt sin secreto. */
+    suspend fun pkceVerifier(): String? = store().data.first()[pkceVerifierKey]
+
+    suspend fun saveDeviceFlow(data: TraktDeviceCodeResponseDto, pkceVerifier: String? = null) {
         val now = System.currentTimeMillis()
         store().edit { preferences ->
+            if (pkceVerifier != null) preferences[pkceVerifierKey] = pkceVerifier else preferences.remove(pkceVerifierKey)
             preferences[deviceCodeKey] = data.deviceCode
             preferences[userCodeKey] = data.userCode
             preferences[verificationUrlKey] = data.verificationUrl
@@ -161,6 +167,7 @@ class TraktAuthDataStore @Inject constructor(
 
     suspend fun clearDeviceFlow() {
         store().edit { preferences ->
+            preferences.remove(pkceVerifierKey)
             preferences.remove(deviceCodeKey)
             preferences.remove(userCodeKey)
             preferences.remove(verificationUrlKey)

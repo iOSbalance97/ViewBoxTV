@@ -117,8 +117,27 @@ class TraktAuthService @Inject constructor(
         return BuildConfig.TRAKT_REDIRECT_URI.ifBlank { "urn:ietf:wg:oauth:2.0:oob" }
     }
 
+    // ViewBox: desde octubre de 2026 las aplicaciones de Trakt nuevas no tienen secreto (PKCE). Basta con el Client ID:
+    // el código en pantalla va con un reto PKCE y el secreto solo se envía si la aplicación lo tiene.
     fun hasRequiredCredentials(): Boolean {
-        return BuildConfig.TRAKT_CLIENT_ID.isNotBlank() && BuildConfig.TRAKT_CLIENT_SECRET.isNotBlank()
+        return BuildConfig.TRAKT_CLIENT_ID.isNotBlank()
+    }
+
+    private val secreto: String? get() = BuildConfig.TRAKT_CLIENT_SECRET.takeIf { it.isNotBlank() }
+
+    private fun nuevoVerificadorPkce(): String {
+        val bytes = ByteArray(48)
+        java.security.SecureRandom().nextBytes(bytes)
+        return android.util.Base64.encodeToString(
+            bytes, android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING or android.util.Base64.NO_WRAP
+        )
+    }
+
+    private fun retoPkce(verificador: String): String {
+        val hash = java.security.MessageDigest.getInstance("SHA-256").digest(verificador.toByteArray(Charsets.US_ASCII))
+        return android.util.Base64.encodeToString(
+            hash, android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING or android.util.Base64.NO_WRAP
+        )
     }
 
     suspend fun getCurrentAuthState(): TraktAuthState = traktAuthDataStore.getCurrentState()
@@ -155,9 +174,14 @@ class TraktAuthService @Inject constructor(
 
         // Issue a request, auto-retrying once on a transient 429 using the
         // Retry-After header when the server supplies a short back-off.
+        val verificador = if (secreto == null) nuevoVerificadorPkce() else null
         suspend fun requestOnce(): Response<TraktDeviceCodeResponseDto> =
             traktApi.requestDeviceCode(
-                TraktDeviceCodeRequestDto(clientId = BuildConfig.TRAKT_CLIENT_ID)
+                TraktDeviceCodeRequestDto(
+                    clientId = BuildConfig.TRAKT_CLIENT_ID,
+                    codeChallenge = verificador?.let(::retoPkce),
+                    codeChallengeMethod = verificador?.let { "S256" }
+                )
             )
 
         var response = try {
@@ -180,7 +204,7 @@ class TraktAuthService @Inject constructor(
 
         val body = response.body()
         if (response.isSuccessful && body != null) {
-            traktAuthDataStore.saveDeviceFlow(body)
+            traktAuthDataStore.saveDeviceFlow(body, verificador)
             return Result.success(body)
         }
 
@@ -208,12 +232,19 @@ class TraktAuthService @Inject constructor(
             return TraktTokenPollResult.Failed(context.getString(R.string.trakt_error_no_active_device_code))
         }
 
+        val verificador = if (secreto == null) traktAuthDataStore.pkceVerifier() else null
+        if (secreto == null && verificador == null) {
+            // Un código pedido antes de esta versión, sin reto PKCE: hay que pedir otro.
+            traktAuthDataStore.clearDeviceFlow()
+            return TraktTokenPollResult.Expired
+        }
         val response = try {
             traktApi.requestDeviceToken(
                 TraktDeviceTokenRequestDto(
                     code = deviceCode,
                     clientId = BuildConfig.TRAKT_CLIENT_ID,
-                    clientSecret = BuildConfig.TRAKT_CLIENT_SECRET
+                    clientSecret = secreto,
+                    codeVerifier = verificador
                 )
             )
         } catch (e: IOException) {
@@ -276,7 +307,7 @@ class TraktAuthService @Inject constructor(
                     TraktRefreshTokenRequestDto(
                         refreshToken = refreshToken,
                         clientId = BuildConfig.TRAKT_CLIENT_ID,
-                        clientSecret = BuildConfig.TRAKT_CLIENT_SECRET,
+                        clientSecret = secreto,
                         redirectUri = traktRedirectUri()
                     )
                 )
@@ -314,7 +345,7 @@ class TraktAuthService @Inject constructor(
                         TraktRevokeRequestDto(
                             token = accessToken,
                             clientId = BuildConfig.TRAKT_CLIENT_ID,
-                            clientSecret = BuildConfig.TRAKT_CLIENT_SECRET
+                            clientSecret = secreto
                         )
                     )
                 }
