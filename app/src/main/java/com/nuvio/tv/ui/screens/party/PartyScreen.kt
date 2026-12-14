@@ -188,6 +188,9 @@ private fun JoinContent(
     var preview by remember { mutableStateOf<PartyPreview?>(null) }
     var previewing by remember { mutableStateOf(false) }
     var previewJob by remember { mutableStateOf<Job?>(null) }
+    // ViewBox: las sesiones abiertas en otros aparatos de casa, para entrar sin escribir el código.
+    var enCasa by remember { mutableStateOf<List<com.nuvio.tv.core.party.JuntosSesionEncontrada>>(emptyList()) }
+    var buscando by remember { mutableStateOf(true) }
     val blockedError = when {
         !available -> PartyError.Unavailable
         !canUse -> PartyError.SignInRequired
@@ -268,6 +271,15 @@ private fun JoinContent(
 
     LaunchedEffect(preview) { onPreview(preview?.media) }
 
+    LaunchedEffect(Unit) {
+        while (true) {
+            buscando = true
+            enCasa = runCatching { com.nuvio.tv.core.party.JuntosRed.buscar() }.getOrDefault(emptyList())
+            buscando = false
+            delay(10_000)
+        }
+    }
+
     Row(
         modifier = Modifier.fillMaxSize(),
         horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.xxxl),
@@ -334,7 +346,28 @@ private fun JoinContent(
                     minLines = 1,
                 )
             }
-            ExperimentalNote()
+            // ViewBox: sesiones de casa; al elegir una se rellena su código y se puede entrar.
+            if (preview == null && !state.busy) {
+                if (enCasa.isEmpty()) {
+                    Text(
+                        text = if (buscando) "Buscando sesiones en casa…" else
+                            "No hay ninguna sesión abierta en casa. Créala en otro aparato con «Ver juntos» o escribe su código.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NuvioTheme.colors.TextTertiary,
+                    )
+                } else {
+                    enCasa.take(3).forEach { sesion ->
+                        SettingsActionRow(
+                            title = sesion.titulo.ifBlank { "Ver juntos" },
+                            subtitle = listOf(sesion.anfitrion, sesion.aparato)
+                                .filter { it.isNotBlank() }.distinct().joinToString(" · "),
+                            value = "${sesion.miembros}",
+                            onClick = { changeCode(sesion.codigo) },
+                            leadingIcon = Icons.Rounded.PlayArrow,
+                        )
+                    }
+                }
+            }
             AnimatedVisibility(
                 visible = preview == null,
                 enter = fadeIn(tween(NuvioMotion.tokens.durations.fast)),
