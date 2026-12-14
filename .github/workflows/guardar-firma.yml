@@ -1,0 +1,32 @@
+name: Guardar la firma en ViewBox-privado
+on:
+  workflow_dispatch:
+# Copia la firma del APK de la tele (que solo está en la caché de Actions) al repositorio privado, para que la
+# compilación unificada firme igual y la tele se actualice encima sin desinstalar.
+permissions:
+  contents: read
+jobs:
+  guardar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Recuperar la firma de la caché
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.viewbox-firma
+          key: viewbox-tv-firma-v1
+          fail-on-cache-miss: true
+      - name: Copiarla al repositorio privado
+        env:
+          GH_TOKEN: ${{ secrets.VIEWBOX_PRIVADO_TOKEN }}
+        run: |
+          set -euo pipefail
+          git clone "https://x-access-token:${GH_TOKEN}@github.com/iOSbalance97/ViewBox-privado.git" privado
+          cd privado
+          mkdir -p firmas/tv
+          cp ~/.viewbox-firma/viewbox.jks ~/.viewbox-firma/clave firmas/tv/
+          git config user.name ViewBox
+          git config user.email viewbox@users.noreply.github.com
+          git add firmas/tv
+          git commit -m "Firma del APK de la tele" || echo "Sin cambios"
+          git push origin HEAD
+          echo "Firma de la tele guardada."
