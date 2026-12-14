@@ -114,6 +114,8 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
         MemoryBudget.init(this)
         // ViewBox: las claves propias de TMDB y Trakt, antes de que nada las pida.
         com.nuvio.tv.core.castellano.ViewBoxClaves.init(this)
+        // ViewBox: «Ver juntos» por la wifi de casa necesita saber la dirección de esta tele.
+        com.nuvio.tv.core.party.JuntosRed.iniciar(this)
         super.onCreate()
         registerActivityLifecycleCallbacks(com.nuvio.tv.core.usenet.UsenetAppLifecycle())
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
