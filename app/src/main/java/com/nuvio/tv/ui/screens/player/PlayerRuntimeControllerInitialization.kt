@@ -294,6 +294,7 @@ internal fun PlayerRuntimeController.initializePlayer(
                 resolvedAutoPlayerEngine = null
             }
             currentInternalPlayerEngine = effectiveInternalPlayerEngine
+            vigilarArranqueExo(allowEngineFailover)
             playbackAnalyticsDiagnostics.setTraceContext(
                 host = url.safeHost(),
                 engine = effectiveInternalPlayerEngine.name
@@ -2107,18 +2108,12 @@ internal fun PlayerRuntimeController.initializePlayer(
     }
 }
 
-internal suspend fun PlayerRuntimeController.resolveAutoInternalPlayerEngine(): InternalPlayerEngine {
-    val streamMetadataText = buildString {
-        currentFilename?.let { appendLine(it) }
-        streamName?.let { appendLine(it) }
-        currentStreamDescription?.let { appendLine(it) }
-        append(title)
-    }
-    // ViewBox: los archivos muy pesados (remux, 40 GB o más) arrancan con MPV. En la Xiaomi, un 4K IMAX de 80 GB
-    // se quedaba en los primeros segundos con ExoPlayer y con MPV se ve. Lo demás, anime incluido, con ExoPlayer:
-    // el anime pasa a MPV solo con el escalador o el suavizado (la varita).
-    return if (esArchivoPesado(streamMetadataText)) InternalPlayerEngine.MVP_PLAYER else InternalPlayerEngine.EXOPLAYER
-}
+// ViewBox: siempre ExoPlayer primero, también con los archivos pesados (con buena conexión van mejor así). Si se
+// queda parado al empezar o falla, pasa solo a MPV con el mismo enlace (vigilarArranqueExo y el cambio por error).
+// El anime pasa a MPV solo con el escalador o el suavizado (la varita).
+@Suppress("RedundantSuspendModifier")
+internal suspend fun PlayerRuntimeController.resolveAutoInternalPlayerEngine(): InternalPlayerEngine =
+    InternalPlayerEngine.EXOPLAYER
 
 internal fun resolvePreferredAudioLanguages(
     preferredAudioLanguage: String,

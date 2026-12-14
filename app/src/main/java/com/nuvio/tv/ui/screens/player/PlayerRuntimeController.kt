@@ -610,8 +610,10 @@ class PlayerRuntimeController(
     internal var attachedAddonSubtitleKeys: Set<String> = emptySet()
     internal var hasScannedTextTracksOnce: Boolean = false
     internal var streamReuseLastLinkEnabled: Boolean = false
-    internal var autoSwitchInternalPlayerOnErrorEnabled: Boolean = false
+    internal var autoSwitchInternalPlayerOnErrorEnabled: Boolean = true
     internal var startupEngineFailoverTriggered: Boolean = false
+    /** ViewBox: si ExoPlayer no muestra imagen al empezar, prueba el mismo enlace con MPV. */
+    internal var vigilanteArranqueExoJob: Job? = null
     internal var runtimeInternalPlayerEngineOverride: InternalPlayerEngine? = null
     internal var resolvedAutoPlayerEngine: InternalPlayerEngine? = null
     internal var currentInternalPlayerEngine: InternalPlayerEngine = InternalPlayerEngine.EXOPLAYER

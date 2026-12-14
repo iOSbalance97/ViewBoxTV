@@ -331,7 +331,8 @@ data class PlayerSettings(
     val playerPreference: PlayerPreference = PlayerPreference.INTERNAL,
     // ViewBox: automático (ExoPlayer, y MPV para los archivos muy pesados).
     val internalPlayerEngine: InternalPlayerEngine = InternalPlayerEngine.AUTO,
-    val autoSwitchInternalPlayerOnError: Boolean = false,
+    // ViewBox: si un enlace no arranca con un reproductor, se prueba con el otro.
+    val autoSwitchInternalPlayerOnError: Boolean = true,
     val useLibass: Boolean = true,
     val libassRenderType: LibassRenderType = LibassRenderType.OVERLAY_OPEN_GL,
     val libassRenderScale: LibassRenderScale = LibassRenderScale.FULL,
@@ -1105,7 +1106,7 @@ class PlayerSettingsDataStore @Inject constructor(
                 internalPlayerEngine = prefs[internalPlayerEngineKey]?.let {
                     runCatching { InternalPlayerEngine.valueOf(it) }.getOrDefault(InternalPlayerEngine.AUTO)
                 } ?: InternalPlayerEngine.AUTO,
-                autoSwitchInternalPlayerOnError = prefs[autoSwitchInternalPlayerOnErrorKey] ?: false,
+                autoSwitchInternalPlayerOnError = prefs[autoSwitchInternalPlayerOnErrorKey] ?: true,
                 useLibass = prefs[useLibassKey] ?: true,
                 libassRenderType = prefs[libassRenderTypeKey]?.let {
                     try { LibassRenderType.valueOf(it) } catch (e: Exception) { LibassRenderType.OVERLAY_OPEN_GL }

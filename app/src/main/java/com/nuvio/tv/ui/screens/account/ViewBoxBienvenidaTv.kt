@@ -93,6 +93,14 @@ fun ViewBoxBienvenidaTv(
                     style = MaterialTheme.typography.bodyLarge,
                     color = NuvioTheme.colors.TextSecondary,
                 )
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = "Los vídeos empiezan con ExoPlayer, el reproductor de serie. Si alguno no arranca, ViewBox lo " +
+                        "prueba solo con MPV. Y si uno se ve mal o se para, dentro del vídeo pulsa el botón de cambiar de " +
+                        "reproductor (las flechas) para probar con el otro.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = NuvioTheme.colors.TextSecondary,
+                )
                 Spacer(modifier = Modifier.height(28.dp))
                 Button(onClick = onContinue, modifier = Modifier.focusRequester(focoContinuar)) {
                     Text("Continuar")
