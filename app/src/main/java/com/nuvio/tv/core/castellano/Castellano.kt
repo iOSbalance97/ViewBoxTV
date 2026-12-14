@@ -78,7 +78,7 @@ object Castellano {
 
     /** Nivel de calidad: 0 máxima, 1 equilibrada (por defecto en la tele), 2 ligera. */
     @Volatile
-    var nivelCalidad: Int = 1
+    var nivelCalidad: Int = 0
 
     /** Lo que dicen los ajustes del reproductor. */
     fun configurar(settings: com.nuvio.tv.data.local.PlayerSettings) {

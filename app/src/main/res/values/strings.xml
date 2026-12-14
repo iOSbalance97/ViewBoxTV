@@ -3686,7 +3686,7 @@
     <string name="viewbox_calidad_maxima">Máxima</string>
     <string name="viewbox_calidad_equilibrada">Equilibrada</string>
     <string name="viewbox_calidad_ligera">Ligera</string>
-    <string name="viewbox_calidad_maxima_desc">Lo mejor que haya, aunque pese mucho. Para conexiones muy rápidas por cable.</string>
-    <string name="viewbox_calidad_equilibrada_desc">La mejor calidad sin pasar de unos 40 Mbps, para que no se corte por wifi.</string>
+    <string name="viewbox_calidad_maxima_desc">Lo mejor que haya, aunque pese mucho (de serie). Si algo da tirones o se para, prueba Equilibrada.</string>
+    <string name="viewbox_calidad_equilibrada_desc">La mejor calidad sin pasar de unos 40 Mbps. Para wifi flojo o si con Máxima algo se corta.</string>
     <string name="viewbox_calidad_ligera_desc">Hasta 1080p y unos 15 Mbps, sin Dolby Vision. Para conexiones lentas.</string>
 </resources>

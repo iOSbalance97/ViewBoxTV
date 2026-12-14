@@ -95,9 +95,11 @@ fun ViewBoxBienvenidaTv(
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = "Los vídeos empiezan con ExoPlayer, el reproductor de serie. Si alguno no arranca, ViewBox lo " +
-                        "prueba solo con MPV. Y si uno se ve mal o se para, dentro del vídeo pulsa el botón de cambiar de " +
-                        "reproductor (las flechas) para probar con el otro.",
+                    text = "ViewBox viene con la máxima calidad y el reproductor ExoPlayer. Si un vídeo no arranca, prueba " +
+                        "solo con MPV. Si alguno da tirones o se para mientras lo ves, hay varias cosas que probar hasta " +
+                        "que vaya bien en esta tele: cambiar de reproductor dentro del vídeo (el botón de las flechas), " +
+                        "elegir otro enlace, o bajar la calidad a «Equilibrada» en Ajustes › Reproducción › Calidad en " +
+                        "castellano.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = NuvioTheme.colors.TextSecondary,
                 )

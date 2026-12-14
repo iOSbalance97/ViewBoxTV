@@ -392,7 +392,8 @@ data class PlayerSettings(
     /** ViewBox: el anime en castellano si lo hay; si no, en japonés con subtítulos. */
     val animeEnCastellano: Boolean = true,
     /** ViewBox: calidad en castellano: 0 máxima, 1 equilibrada (por defecto en la tele), 2 ligera. */
-    val calidadCastellano: Int = 1,
+    // ViewBox: 0 Máxima (de serie), 1 Equilibrada, 2 Ligera.
+    val calidadCastellano: Int = 0,
     val mpvHardwareDecodeMode: MpvHardwareDecodeMode = MpvHardwareDecodeMode.HARDWARE_DIRECT,
     // Display settings
     val frameRateMatchingMode: FrameRateMatchingMode = FrameRateMatchingMode.OFF,
@@ -1178,7 +1179,7 @@ class PlayerSettingsDataStore @Inject constructor(
                 animeScopeAllMedia = prefs[animeScopeAllMediaKey] ?: false,
                 animeMotionSmoothing = prefs[animeMotionSmoothingKey] ?: false,
                 animeEnCastellano = prefs[animeEnCastellanoKey] ?: true,
-                calidadCastellano = (prefs[calidadCastellanoKey] ?: 1).coerceIn(0, 2),
+                calidadCastellano = (prefs[calidadCastellanoKey] ?: 0).coerceIn(0, 2),
                 mpvHardwareDecodeMode = parseMpvHardwareDecodeMode(prefs[mpvHardwareDecodeModeKey]),
                 frameRateMatchingMode = prefs[frameRateMatchingModeKey]?.let {
                     runCatching { FrameRateMatchingMode.valueOf(it) }.getOrNull()
