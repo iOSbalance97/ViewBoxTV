@@ -54,6 +54,8 @@
 -keep class fi.iki.elonen.** { *; }
 # Keep server classes and their inner data classes (serialized with Gson)
 -keep class com.nuvio.tv.core.server.** { *; }
+# ViewBox: el código de configuración se lee y escribe con Gson (sus clases no pueden cambiar de nombre).
+-keep class com.nuvio.tv.core.castellano.ViewBoxTraspaso$* { *; }
 
 # ── Torrent streaming (Nuvio Engine) ───────────────────────────────────────────
 -keep class com.nuvio.tv.core.torrent.** { *; }
